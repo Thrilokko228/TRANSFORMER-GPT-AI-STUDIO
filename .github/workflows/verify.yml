@@ -3,7 +3,7 @@ name: Verify learning platform
 on:
   push:
     branches:
-      - feature/functional-learning-platform
+      - main
   pull_request:
     branches:
       - main
