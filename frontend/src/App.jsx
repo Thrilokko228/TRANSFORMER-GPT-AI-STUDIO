@@ -1,144 +1,201 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
-  Activity, BrainCircuit, MessageSquare, Network, ScanText,
-  Send, Sparkles, Cpu, BookOpen, Menu, CircleHelp, Zap
+  Activity, BrainCircuit, MessageSquare, Network, ScanText, Send, Sparkles,
+  BookOpen, Calculator, GraduationCap, Layers3, Gauge, CheckCircle2,
+  ChevronRight, Play, RotateCcw, Code2, Database, Bot, Settings, LockKeyhole
 } from "lucide-react";
 
-const API = "http://127.0.0.1:8000";
-
+const API = "";
+const stages = [
+  ["User Input", "The learner supplies a sentence or prompt.", "A person types: The cat sat on the mat."],
+  ["Input Text", "The raw text is received by the application.", "A string of characters is ready for tokenization."],
+  ["Tokenization", "A tokenizer splits text into tokens.", "The educational regex tokenizer returns tokens and a vocabulary."],
+  ["Token IDs", "Each token is mapped to an integer in the vocabulary.", "The integer sequence is the model-friendly representation."],
+  ["Token Embeddings", "An embedding table maps each token ID to a learned vector.", "A real model looks up vectors in its learned embedding matrix."],
+  ["Positional Information", "Position information helps represent token order.", "This lab can calculate original-style sinusoidal positions."],
+  ["Transformer Blocks", "Attention and feed-forward layers repeatedly update token representations.", "The attention lab calculates a small numerical self-attention example."],
+  ["Output Representations", "The final block produces contextual hidden vectors.", "Each position has a representation influenced by permitted context."],
+  ["Linear Output Layer", "A learned projection maps hidden vectors to vocabulary-sized scores.", "The projection is represented conceptually in this educational lab."],
+  ["Logits", "Logits are unnormalized scores for possible next tokens.", "A real model produces one score per vocabulary item."],
+  ["Softmax", "Softmax converts logits into a probability distribution.", "The Mathematics Lab calculates softmax from your own numbers."],
+  ["Next-Token Prediction", "A decoding strategy selects the next token from the distribution.", "Greedy decoding chooses the largest probability; sampling can choose another."],
+  ["Text Generation", "The selected token is appended and the model predicts again.", "Autoregressive generation repeats the next-token process."],
+  ["Final Output", "Generated tokens are decoded into readable text.", "The final sequence is displayed to the user."]
+];
+const nav = [
+  ["Home", Activity], ["AI Foundations", BookOpen], ["Mathematics Lab", Calculator],
+  ["Python Lab", Code2], ["Artificial Intelligence", BrainCircuit],
+  ["Machine Learning", Gauge], ["Deep Learning", Layers3], ["Generative AI", Sparkles],
+  ["Transformer Lab", Network], ["GPT Architecture", BrainCircuit],
+  ["Embeddings Lab", ScanText], ["RAG Lab", Database], ["AI Agents Lab", Bot],
+  ["AI Tutor", MessageSquare], ["Quizzes and Assessments", GraduationCap],
+  ["Learning Progress", CheckCircle2], ["Settings", Settings]
+];
 const lessons = [
-  ["01", "Tokenization", "Split text into smaller units called tokens."],
-  ["02", "Embeddings", "Represent tokens as numerical vectors."],
-  ["03", "Positional information", "Give the model information about token order."],
-  ["04", "Self-attention", "Let each token weigh information from other positions."],
-  ["05", "Feed-forward network", "Transform each position's representation."],
-  ["06", "Next-token prediction", "Train a model to predict the next token."]
+  ["ai-foundations", "What is Artificial Intelligence?", "AI Foundations"],
+  ["tokens", "Tokens and token IDs", "Transformer Lab"],
+  ["embeddings", "Token embeddings", "Transformer Lab"],
+  ["attention", "Scaled dot-product attention", "Transformer Lab"],
+  ["causal-mask", "Causal masking", "Transformer Lab"],
+  ["softmax", "Softmax and probabilities", "Mathematics Lab"],
+  ["gpt", "GPT decoder-only architecture", "GPT Architecture"]
 ];
 
+async function api(path, options = {}) {
+  const response = await fetch(API + path, {
+    ...options,
+    headers: { "Content-Type": "application/json", ...(options.headers || {}) }
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.detail || "The request failed.");
+  return data;
+}
+
 function App() {
-  const [page, setPage] = useState("Overview");
+  const [page, setPage] = useState("Home");
   const [health, setHealth] = useState("Checking");
   const [geminiReady, setGeminiReady] = useState(false);
-  const [message, setMessage] = useState("");
-  const [messages, setMessages] = useState([]);
-  const [busy, setBusy] = useState(false);
-  const [text, setText] = useState("Transformers learn relationships between tokens.");
+  const [model, setModel] = useState("");
+  const [error, setError] = useState("");
+  const [text, setText] = useState("The animal did not cross the road because it was tired.");
   const [tokens, setTokens] = useState(null);
   const [attention, setAttention] = useState(null);
-  const [error, setError] = useState("");
+  const [causal, setCausal] = useState(true);
+  const [stage, setStage] = useState(0);
+  const [maskLength, setMaskLength] = useState(5);
+  const [mask, setMask] = useState(null);
+  const [mathOperation, setMathOperation] = useState("softmax");
+  const [mathValues, setMathValues] = useState("[2, 1, 0.1]");
+  const [mathSecond, setMathSecond] = useState("[1, 2, 3]");
+  const [mathResult, setMathResult] = useState(null);
+  const [messages, setMessages] = useState([]);
+  const [message, setMessage] = useState("");
+  const [level, setLevel] = useState("beginner");
+  const [busy, setBusy] = useState(false);
+  const [quiz, setQuiz] = useState([]);
+  const [answers, setAnswers] = useState({});
+  const [quizResult, setQuizResult] = useState(null);
+  const [progress, setProgress] = useState({ items: [], completed_count: 0, tracked_count: 0 });
 
   useEffect(() => {
-    fetch(`${API}/api/system/status`)
-      .then((r) => r.json())
-      .then((data) => {
-        setHealth("Online");
-        setGeminiReady(Boolean(data.gemini_configured));
-      })
-      .catch(() => setHealth("Offline"));
+    api("/api/system/status").then(d => {
+      setHealth("Online"); setGeminiReady(Boolean(d.gemini_configured)); setModel(d.model || "");
+    }).catch(() => setHealth("Offline"));
+    api("/api/progress").then(setProgress).catch(() => {});
+    api("/api/quiz").then(d => setQuiz(d.questions || [])).catch(() => {});
   }, []);
 
-  async function sendMessage(event) {
-    event.preventDefault();
+  const completedIds = useMemo(() => new Set(progress.items.filter(x => x.completed).map(x => x.lesson_id)), [progress]);
+  const progressPercent = Math.round((lessons.filter(x => completedIds.has(x[0])).length / lessons.length) * 100);
+
+  function navigate(name) { setPage(name); setError(""); }
+  async function runTokenizer() {
+    try { setError(""); const d = await api("/api/tokenize", { method: "POST", body: JSON.stringify({ text }) }); setTokens(d); }
+    catch (e) { setError(e.message); }
+  }
+  async function runAttention() {
+    try { setError(""); const d = await api("/api/attention", { method: "POST", body: JSON.stringify({ text, causal }) }); setAttention(d); }
+    catch (e) { setError(e.message); }
+  }
+  async function runMath() {
+    try {
+      setError(""); setMathResult(null);
+      const values = JSON.parse(mathValues);
+      const second = ["dot", "cosine", "matmul"].includes(mathOperation) ? JSON.parse(mathSecond) : null;
+      const d = await api("/api/math", { method: "POST", body: JSON.stringify({ operation: mathOperation, values, second }) });
+      setMathResult(d);
+    } catch (e) { setError(e.message || "Enter valid JSON arrays."); }
+  }
+  async function runMask() {
+    try { setError(""); setMask(await api("/api/causal-mask", { method: "POST", body: JSON.stringify({ sequence_length: Number(maskLength) }) })); }
+    catch (e) { setError(e.message); }
+  }
+  async function markLesson(id, completed) {
+    try {
+      await api("/api/progress", { method: "POST", body: JSON.stringify({ lesson_id: id, completed }) });
+      setProgress(await api("/api/progress"));
+    } catch (e) { setError(e.message); }
+  }
+  async function sendMessage(e) {
+    e.preventDefault();
     const value = message.trim();
     if (!value || busy) return;
     const next = [...messages, { role: "user", content: value }];
-    setMessages(next);
-    setMessage("");
-    setBusy(true);
-    setError("");
+    setMessages(next); setMessage(""); setBusy(true); setError("");
     try {
-      const response = await fetch(`${API}/api/chat`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: value, history: messages })
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.detail || "The request failed.");
-      setMessages([...next, { role: "assistant", content: data.reply }]);
-    } catch (err) {
-      setError(err.message || "Could not reach the backend.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function runTokenizer() {
-    setError("");
-    try {
-      const response = await fetch(`${API}/api/tokenize`, {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text })
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.detail || "Tokenization failed.");
-      setTokens(data);
+      const d = await api("/api/chat", { method: "POST", body: JSON.stringify({ message: value, history: messages, level }) });
+      setMessages([...next, { role: "assistant", content: d.reply }]);
     } catch (err) { setError(err.message); }
+    finally { setBusy(false); }
+  }
+  function submitQuiz() {
+    if (!quiz.length) return;
+    let score = 0;
+    quiz.forEach(q => { if (Number(answers[q.id]) === q.answer) score += 1; });
+    setQuizResult({ score, total: quiz.length });
   }
 
-  async function runAttention() {
-    setError("");
-    try {
-      const response = await fetch(`${API}/api/attention`, {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text })
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.detail || "Attention calculation failed.");
-      setAttention(data);
-    } catch (err) { setError(err.message); }
-  }
-
-  const nav = [
-    ["Overview", Activity], ["AI Chat", MessageSquare],
-    ["Transformer Lab", BrainCircuit], ["Tokenizer Lab", ScanText],
-    ["Attention Visualizer", Network], ["Learning Path", BookOpen]
-  ];
-
+  const currentStage = stages[stage];
   return (
-    <div className="shell">
+    <div className="app-shell">
       <aside className="sidebar">
-        <div className="brand"><div className="brand-icon"><BrainCircuit size={22}/></div><div><b>TRANSFORMER</b><span>GPT AI STUDIO</span></div></div>
-        <div className="workspace-label">WORKSPACE</div>
-        <nav>{nav.map(([name, Icon]) => <button key={name} className={page === name ? "nav-item active" : "nav-item"} onClick={() => {setPage(name); setError("");}}><Icon size={17}/><span>{name}</span></button>)}</nav>
-        <div className="sidebar-bottom"><div className="mini-status"><span className={health === "Online" ? "dot" : "dot muted"}/><span>Backend {health}</span></div><p>Learn the architecture.<br/>Build your understanding.</p></div>
+        <div className="brand"><div className="brand-mark"><BrainCircuit size={23}/></div><div><b>TRANSFORMER</b><span>GPT AI STUDIO</span></div></div>
+        <div className="side-label">LEARNING WORKSPACE</div>
+        <nav>{nav.map(([name, Icon]) => <button key={name} className={page === name ? "nav-link active" : "nav-link"} onClick={() => navigate(name)}><Icon size={16}/><span>{name}</span>{["Python Lab","Artificial Intelligence","Machine Learning","Deep Learning","Generative AI","Embeddings Lab","RAG Lab","AI Agents Lab"].includes(name) && <i className="soon-dot"/>}</button>)}</nav>
+        <div className="side-bottom"><span className={health === "Online" ? "status-dot" : "status-dot off"}/><span>Backend {health}</span><p>Learn it. Calculate it. Understand it.</p></div>
       </aside>
+      <main className="main-area">
+        <header className="topbar"><div><span>AI STUDIO</span><b>/</b>{page}</div><div className="top-meta"><span className="connection"><i className={health === "Online" ? "status-dot" : "status-dot off"}/>{health}</span><span className="avatar">T</span></div></header>
+        <div className="page-content">
+          {error && <div className="error-banner" role="alert">{error}<button onClick={() => setError("")}>Dismiss</button></div>}
 
-      <main className="main">
-        <header className="topbar"><div className="crumb"><span>AI STUDIO</span><b>/</b>{page}</div><div className="top-right"><span className="status-pill"><i className={health === "Online" ? "dot" : "dot muted"}/>{health}</span><span className="avatar">T</span></div></header>
-        <div className="content">
-          {error && <div className="alert">{error}</div>}
-
-          {page === "Overview" && <>
-            <section className="hero"><div className="hero-copy"><div className="eyebrow"><Sparkles size={14}/> YOUR TRANSFORMER LEARNING WORKSPACE</div><h1>Understand the mind<br/>behind <em>GPT.</em></h1><p>Explore the building blocks of modern language models, from the first token to self-attention and text generation.</p><button className="primary" onClick={() => setPage("Learning Path")}>Start learning <Zap size={16}/></button></div><div className="hero-art"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="core"><BrainCircuit size={66}/></div><span className="node n1">TOKENS</span><span className="node n2">ATTENTION</span><span className="node n3">GPT</span></div></section>
-            <div className="section-heading"><div><span className="eyebrow">STUDIO MODULES</span><h2>Explore your workspace</h2></div></div>
-            <div className="module-grid">
-              <Module icon={MessageSquare} title="AI Chat" desc="Ask questions and learn with Gemini." onClick={() => setPage("AI Chat")} tag={geminiReady ? "API READY" : "SETUP REQUIRED"}/>
-              <Module icon={ScanText} title="Tokenizer Lab" desc="Inspect tokens, vocabulary and token IDs." onClick={() => setPage("Tokenizer Lab")} tag="INTERACTIVE"/>
-              <Module icon={Network} title="Attention Visualizer" desc="Explore causal self-attention weights." onClick={() => setPage("Attention Visualizer")} tag="INTERACTIVE"/>
-              <Module icon={BrainCircuit} title="Transformer Lab" desc="Learn the architecture step by step." onClick={() => setPage("Transformer Lab")} tag="LEARN"/>
+          {page === "Home" && <Home progressPercent={progressPercent} geminiReady={geminiReady} navigate={navigate} completed={completedIds.size}/>}
+          {page === "Transformer Lab" && <section>
+            <div className="page-heading"><div><span className="eyebrow">14-STAGE CONNECTED PIPELINE</span><h1>Transformer Lab</h1><p>Follow how input text moves through a Transformer. Select any stage to learn its role.</p></div><span className="pill">EDUCATIONAL MODEL</span></div>
+            <div className="pipeline-layout">
+              <div className="stage-list">{stages.map((s,i)=><button key={s[0]} className={stage===i?"stage-button selected":"stage-button"} onClick={()=>setStage(i)}><span>{String(i+1).padStart(2,"0")}</span><b>{s[0]}</b>{stage===i&&<ChevronRight size={16}/>}</button>)}</div>
+              <div className="panel stage-detail"><span className="eyebrow">STAGE {String(stage+1).padStart(2,"0")} / 14</span><h2>{currentStage[0]}</h2><p className="lead">{currentStage[1]}</p><div className="detail-block"><b>Example / output</b><p>{currentStage[2]}</p></div>
+                <div className="detail-block"><b>How this fits into the pipeline</b><p>{stage===0?"The user supplies the original prompt.":stage===13?"The generated token sequence is decoded into readable text.":"This stage transforms or passes information to the next stage. It is part of one connected processing journey, not an isolated operation."}</p></div>
+                <div className="stage-controls"><button className="secondary" disabled={stage===0} onClick={()=>setStage(s=>s-1)}>Previous</button><button className="primary" disabled={stage===13} onClick={()=>setStage(s=>s+1)}>Next stage <ChevronRight size={15}/></button></div>
+                <p className="disclaimer">This is a learning pipeline. Numerical attention and tokenizer demonstrations are real calculations, but the application does not contain trained GPT weights.</p>
+              </div>
             </div>
-            <div className="notice"><CircleHelp size={18}/><div><b>Learning model vs. production GPT</b><p>The visual labs are educational demonstrations. They do not contain trained GPT weights. AI Chat connects to Gemini when you configure your API key.</p></div></div>
-          </>}
-
-          {page === "AI Chat" && <section className="panel chat-panel"><div className="panel-title"><div><span className="eyebrow">GEMINI ASSISTANT</span><h2>AI Learning Chat</h2><p>Ask about Transformers, GPT, Python, or machine learning.</p></div><span className={geminiReady ? "tag good" : "tag"}>{geminiReady ? "GEMINI CONFIGURED" : "API KEY NEEDED"}</span></div><div className="chat-messages">{messages.length === 0 && <div className="empty-chat"><div className="empty-icon"><Sparkles/></div><h3>What would you like to understand?</h3><p>Try: “Explain self-attention with a simple example.”</p></div>}{messages.map((m,i)=><div className={m.role === "user" ? "bubble user" : "bubble assistant"} key={i}><b>{m.role === "user" ? "YOU" : "GEMINI"}</b><p>{m.content}</p></div>)}{busy && <div className="bubble assistant"><b>GEMINI</b><p>Thinking…</p></div>}</div><form className="chat-form" onSubmit={sendMessage}><input value={message} onChange={e=>setMessage(e.target.value)} placeholder="Ask a question about AI…" disabled={busy}/><button className="send" disabled={busy || !message.trim()}><Send size={17}/></button></form><p className="footnote">AI can make mistakes. Verify important information.</p></section>}
-
-          {["Tokenizer Lab","Attention Visualizer"].includes(page) && <section className="panel"><div className="panel-title"><div><span className="eyebrow">INTERACTIVE EXPERIMENT</span><h2>{page}</h2><p>{page === "Tokenizer Lab" ? "See how a simple tokenizer splits a sentence into tokens." : "Explore how token positions assign weights to earlier context."}</p></div></div><label className="field-label">INPUT TEXT</label><textarea value={text} onChange={e=>setText(e.target.value)} rows={3}/><div className="button-row"><button className="primary" onClick={page === "Tokenizer Lab" ? runTokenizer : runAttention}>{page === "Tokenizer Lab" ? "Tokenize text" : "Calculate attention"} <Zap size={15}/></button><button className="secondary" onClick={()=>{setText("The quick brown fox learns language.");setTokens(null);setAttention(null);}}>Reset example</button></div>
-            {page === "Tokenizer Lab" && tokens && <div className="result-block"><div className="result-head"><h3>Token output</h3><span className="tag">{tokens.token_count} TOKENS</span></div><div className="token-list">{tokens.tokens.map((t,i)=><span className="token" key={i}><small>{tokens.token_ids[i]}</small>{t}</span>)}</div><h3>Vocabulary</h3><pre>{JSON.stringify(tokens.vocabulary,null,2)}</pre><p className="footnote">{tokens.note}</p></div>}
-            {page === "Attention Visualizer" && attention && <div className="result-block"><h3>Attention weight matrix</h3><p className="footnote">{attention.explanation}</p><div className="matrix-wrap"><table className="matrix"><thead><tr><th>Q ↓ / K →</th>{attention.tokens.map((t,i)=><th key={i}>{t}</th>)}</tr></thead><tbody>{attention.attention_matrix.map((row,i)=><tr key={i}><th>{attention.tokens[i]}</th>{row.map((v,j)=><td key={j} style={{background: v === 0 ? "rgba(255,255,255,.025)" : `rgba(55,184,255,${Math.min(.85,v*2.5)})`}}>{v.toFixed(2)}</td>)}</tr>)}</tbody></table></div><p className="footnote">Causal masking blocks future positions. Values are illustrative, not trained model parameters.</p></div>}
+            <div className="panel sub-panel"><div className="panel-heading"><div><span className="eyebrow">TRY YOUR OWN INPUT</span><h2>Explore the first stages</h2></div></div><textarea value={text} onChange={e=>setText(e.target.value)} rows={2}/><div className="actions"><button className="primary" onClick={()=>{runTokenizer();setStage(2);}}>Tokenize input</button><button className="secondary" onClick={()=>{setText("The quick brown fox learns language.");setTokens(null);setAttention(null);}}>Reset example</button></div>{tokens&&<TokenOutput data={tokens}/>}</div>
           </section>}
 
-          {page === "Transformer Lab" && <><div className="section-heading"><div><span className="eyebrow">THE ARCHITECTURE</span><h2>Inside a Transformer</h2><p className="muted">A simplified decoder-only GPT flow.</p></div></div><div className="architecture">{["Input text","Tokenizer","Token embeddings + positional information","Masked multi-head self-attention","Feed-forward network","Output probabilities","Next-token prediction"].map((step,i)=><div className="arch-step" key={step}><span>{String(i+1).padStart(2,"0")}</span><b>{step}</b>{i!==6 && <div className="down">↓</div>}</div>)}</div><div className="notice"><BookOpen size={18}/><div><b>Core idea</b><p>A Transformer repeatedly updates token representations using attention and feed-forward layers. GPT is a decoder-only Transformer trained to predict the next token.</p></div></div></>}
+          {page === "Mathematics Lab" && <section><PageHeading eyebrow="REAL NUMERICAL CALCULATIONS" title="Mathematics Lab" desc="Enter numbers and calculate actual results using NumPy on the backend."/><div className="panel lab-panel"><label>Operation<select value={mathOperation} onChange={e=>{setMathOperation(e.target.value);setMathResult(null);}}><option value="softmax">Softmax</option><option value="dot">Dot product</option><option value="cosine">Cosine similarity</option><option value="transpose">Matrix transpose</option><option value="matmul">Matrix multiplication</option></select></label><label>Input values (JSON array)<textarea rows={3} value={mathValues} onChange={e=>setMathValues(e.target.value)}/></label>{["dot","cosine","matmul"].includes(mathOperation)&&<label>Second vector / matrix (JSON array)<textarea rows={3} value={mathSecond} onChange={e=>setMathSecond(e.target.value)}/></label>}<button className="primary" onClick={runMath}>Calculate <Calculator size={15}/></button>{mathResult&&<div className="result-card"><span className="eyebrow">CALCULATION RESULT</span><h3>{mathResult.formula}</h3><p>Input shape: {JSON.stringify(mathResult.input_shape)}</p><pre>{JSON.stringify(mathResult.result,null,2)}</pre><p className="muted">The result was computed by the backend, not loaded from a fixed example.</p></div>}</div></section>}
 
-          {page === "Learning Path" && <><div className="section-heading"><div><span className="eyebrow">YOUR ROADMAP</span><h2>Learn GPT from the foundations</h2><p className="muted">Follow these concepts in order. Each step builds on the previous one.</p></div></div><div className="lesson-list">{lessons.map(([n,title,desc])=><div className="lesson" key={n}><span>{n}</span><div><b>{title}</b><p>{desc}</p></div><span className="lesson-arrow">↗</span></div>)}</div></>}
-          <footer>TRANSFORMER GPT AI STUDIO <span>Educational project • Built for learning</span></footer>
+          {page === "Tokenizer Lab" && <section><PageHeading eyebrow="TEXT TO TOKEN IDS" title="Tokenizer Lab" desc="Inspect tokens, token IDs and the vocabulary created for your input."/><div className="panel lab-panel"><label>Input text<textarea value={text} onChange={e=>setText(e.target.value)} rows={3}/></label><div className="actions"><button className="primary" onClick={runTokenizer}>Run tokenizer <Play size={14}/></button><button className="secondary" onClick={()=>{setText("Transformers learn relationships between tokens.");setTokens(null);}}>Reset <RotateCcw size={14}/></button></div>{tokens&&<TokenOutput data={tokens}/>}<p className="disclaimer">Accuracy note: this is a transparent regex tokenizer for teaching. It is not GPT's BPE tokenizer and does not reproduce GPT token IDs.</p></div></section>}
+
+          {page === "Attention Visualizer" && <section><PageHeading eyebrow="Q K V → SCORES → SOFTMAX → OUTPUT" title="Self-Attention Visualizer" desc="Calculate scaled dot-product attention with seeded illustrative projection weights."/><div className="panel lab-panel"><label>Input text<textarea value={text} onChange={e=>setText(e.target.value)} rows={2}/></label><label className="check-label"><input type="checkbox" checked={causal} onChange={e=>setCausal(e.target.checked)}/> Apply causal mask (block future tokens)</label><button className="primary" onClick={runAttention}>Calculate attention</button>{attention&&<><p className="disclaimer">{attention.explanation}</p><Matrix title="Attention weights" tokens={attention.tokens} values={attention.attention_matrix}/><Matrix title="Scaled attention scores" tokens={attention.tokens} values={attention.scores}/><h3>Output representation</h3><pre>{JSON.stringify(attention.output,null,2)}</pre></>}</div></section>}
+
+          {page === "GPT Architecture" && <section><PageHeading eyebrow="COMPARE THE THREE MAIN FAMILIES" title="GPT & Transformer Architectures" desc="Understand how information flows through encoder-only, decoder-only and encoder-decoder models."/><div className="architecture-grid"><Architecture title="BERT" kind="Encoder-only" desc="Uses bidirectional self-attention to build contextual representations. Commonly used for language understanding tasks." flow="Input → Embeddings → Bidirectional Encoder → Contextual representations"/><Architecture title="GPT" kind="Decoder-only" desc="Uses causal self-attention. It predicts the next token autoregressively and is widely used for text generation." flow="Input → Embeddings → Masked Decoder Blocks → Vocabulary logits → Next token"/><Architecture title="Original Transformer / T5" kind="Encoder-decoder" desc="The encoder processes source information. The decoder uses causal self-attention and cross-attention to generate an output sequence." flow="Source → Encoder → Encoder states → Decoder + Cross-attention → Output"/></div></section>}
+
+          {page === "AI Tutor" && <section><PageHeading eyebrow="GEMINI-POWERED PROFESSOR" title="AI Learning Tutor" desc="Ask your actual question. The tutor uses the configured Gemini backend and recent conversation context."/><div className="panel tutor-panel"><div className="tutor-status"><span className={geminiReady?"pill success":"pill"}>{geminiReady?"API KEY CONFIGURED":"API KEY REQUIRED"}</span><span className="muted">{model}</span></div><label>Learning level<select value={level} onChange={e=>setLevel(e.target.value)}><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option></select></label><div className="chat-history">{messages.length===0&&<div className="empty-state"><Sparkles size={25}/><h3>What would you like to understand?</h3><p>For example: Explain Query, Key and Value using a simple sentence.</p></div>}{messages.map((m,i)=><div className={"chat-bubble "+m.role} key={i}><b>{m.role==="user"?"YOU":"AI TUTOR"}</b><p>{m.content}</p></div>)}{busy&&<div className="chat-bubble assistant"><b>AI TUTOR</b><p>Thinking…</p></div>}</div><form className="chat-input" onSubmit={sendMessage}><input value={message} onChange={e=>setMessage(e.target.value)} placeholder="Ask your AI/ML question…" disabled={busy}/><button className="primary" disabled={busy||!message.trim()}><Send size={16}/></button></form><p className="disclaimer">Your Gemini API key remains on the backend. API access and quotas depend on Google's current account terms.</p></div></section>}
+
+          {page === "Quizzes and Assessments" && <section><PageHeading eyebrow="CHECK YOUR UNDERSTANDING" title="Quizzes & Assessments" desc="Answer these Transformer foundation questions and submit to see your score and explanations."/><div className="panel quiz-panel">{quiz.map((q,i)=><div className="question" key={q.id}><b>{i+1}. {q.question}</b>{q.options.map((o,j)=><label className="option" key={j}><input type="radio" name={q.id} checked={Number(answers[q.id])===j} onChange={()=>{setAnswers(a=>({...a,[q.id]:j}));setQuizResult(null);}}/>{o}</label>)}{quizResult&&<p className={Number(answers[q.id])===q.answer?"correct":"incorrect"}>{Number(answers[q.id])===q.answer?"Correct. ":"Not quite. "} {q.explanation}</p>}</div>)}<div className="actions"><button className="primary" onClick={submitQuiz}>Submit answers</button><button className="secondary" onClick={()=>{setAnswers({});setQuizResult(null);}}>Retry</button></div>{quizResult&&<h3 className="score">Your score: {quizResult.score} / {quizResult.total}</h3>}</div></section>}
+
+          {page === "Learning Progress" && <section><PageHeading eyebrow="SAVED IN THIS PROJECT" title="Learning Progress" desc="Completion is saved in the backend SQLite database on the machine running the API."/><div className="panel progress-panel"><div className="progress-top"><strong>{progressPercent}%</strong><span>{lessons.filter(x=>completedIds.has(x[0])).length} of {lessons.length} tracked lessons completed</span></div><div className="progress-track"><i style={{width:progressPercent+"%"}}/></div>{lessons.map(([id,title,area])=><label className="progress-row" key={id}><span><b>{title}</b><small>{area}</small></span><input type="checkbox" checked={completedIds.has(id)} onChange={e=>markLesson(id,e.target.checked)}/></label>)}</div></section>}
+
+          {page === "Settings" && <section><PageHeading eyebrow="APPLICATION STATUS" title="Settings" desc="Check backend connectivity and configure the tutor securely."/><div className="panel settings-panel"><div className="setting-row"><span>Backend status</span><b>{health}</b></div><div className="setting-row"><span>Gemini API</span><b>{geminiReady?"Configured":"Not configured"}</b></div><div className="setting-row"><span>Configured model</span><b>{model||"Unavailable"}</b></div><div className="setting-row"><span>Progress storage</span><b>SQLite on backend</b></div><p className="disclaimer"><LockKeyhole size={14}/> Add GEMINI_API_KEY only to the private backend .env file. Never place it in frontend source code or commit it to GitHub.</p></div></section>}
+
+          {page==="Python Lab"&&<ComingSoon title="Python Lab" reason="A secure isolated execution sandbox is not configured in this repository. Running arbitrary Python inside the FastAPI process would be unsafe, so this module is intentionally not presented as working."/>}
+          {["AI Foundations","Artificial Intelligence","Machine Learning","Deep Learning","Generative AI","Embeddings Lab","RAG Lab","AI Agents Lab"].includes(page)&&<ComingSoon title={page} reason="This module is planned in the learning roadmap but its interactive lessons and experiments have not yet been implemented. It is intentionally marked incomplete rather than showing fake functionality."/>}
+          <footer>TRANSFORMER GPT AI STUDIO <span>Educational calculations • Not a pretrained GPT model</span></footer>
         </div>
       </main>
     </div>
   );
 }
 
-function Module({icon: Icon,title,desc,onClick,tag}) {
-  return <button className="module-card" onClick={onClick}><div className="module-icon"><Icon size={20}/></div><span className="tag">{tag}</span><h3>{title}</h3><p>{desc}</p><span className="module-link">Open module ↗</span></button>;
+function Home({progressPercent,geminiReady,navigate,completed}) {
+  return <><section className="hero"><div className="hero-copy"><span className="eyebrow"><Sparkles size={13}/> YOUR AI / ML CLASSROOM</span><h1>Understand the<br/>technology behind <em>GPT.</em></h1><p>Learn the foundations, inspect Transformer internals, calculate attention and ask an AI tutor to explain difficult concepts.</p><button className="primary" onClick={()=>navigate("Transformer Lab")}>Explore Transformer Lab <ChevronRight size={16}/></button></div><div className="hero-graphic"><div className="hero-orbit"/><div className="hero-core"><BrainCircuit size={58}/></div><span className="float-tag tag-a">TOKENS</span><span className="float-tag tag-b">ATTENTION</span><span className="float-tag tag-c">GPT</span></div></section><div className="dashboard-row"><div className="panel progress-widget"><span className="eyebrow">YOUR LEARNING</span><h2>{progressPercent}% completed</h2><div className="progress-track"><i style={{width:progressPercent+"%"}}/></div><p>{completed} tracked lessons completed</p><button className="text-button" onClick={()=>navigate("Learning Progress")}>View progress →</button></div><div className="panel tutor-widget"><span className="eyebrow">AI TUTOR</span><h2>{geminiReady?"Ready to teach":"Setup required"}</h2><p>{geminiReady?"Ask questions and explore concepts with your configured Gemini tutor.":"Configure GEMINI_API_KEY in the backend .env file to enable live tutoring."}</p><button className="text-button" onClick={()=>navigate("AI Tutor")}>Open AI Tutor →</button></div></div><div className="section-title"><div><span className="eyebrow">START EXPLORING</span><h2>Learning laboratories</h2></div></div><div className="home-grid"><HomeCard icon={Network} title="Transformer Lab" desc="Explore the 14-stage processing pipeline." onClick={()=>navigate("Transformer Lab")}/><HomeCard icon={Calculator} title="Mathematics Lab" desc="Calculate softmax, dot products and matrix operations." onClick={()=>navigate("Mathematics Lab")}/><HomeCard icon={ScanText} title="Tokenizer Lab" desc="Convert your text into tokens and token IDs." onClick={()=>navigate("Tokenizer Lab")}/><HomeCard icon={Activity} title="Attention Visualizer" desc="Inspect Q, K, V, scores, weights and outputs." onClick={()=>navigate("Attention Visualizer")}/><HomeCard icon={GraduationCap} title="Quizzes" desc="Test your understanding with evaluated questions." onClick={()=>navigate("Quizzes and Assessments")}/><HomeCard icon={MessageSquare} title="AI Tutor" desc="Ask a question and get a contextual explanation." onClick={()=>navigate("AI Tutor")}/></div></>;
 }
+function HomeCard({icon:Icon,title,desc,onClick}){return <button className="home-card" onClick={onClick}><span className="home-icon"><Icon size={20}/></span><h3>{title}</h3><p>{desc}</p><span className="card-link">Open module ↗</span></button>}
+function PageHeading({eyebrow,title,desc}){return <div className="page-heading"><div><span className="eyebrow">{eyebrow}</span><h1>{title}</h1><p>{desc}</p></div></div>}
+function TokenOutput({data}){return <div className="result-section"><div className="result-head"><h3>Token output</h3><span className="pill">{data.token_count} tokens</span></div><div className="token-row">{data.tokens.map((t,i)=><span className="token-chip" key={i}><small>{data.token_ids[i]}</small>{t}</span>)}</div><h3>Vocabulary map</h3><pre>{JSON.stringify(data.vocabulary,null,2)}</pre><p className="disclaimer">{data.note}</p></div>}
+function Matrix({title,tokens,values}){return <div className="matrix-section"><h3>{title}</h3><div className="table-scroll"><table><thead><tr><th>Q / K</th>{tokens.map((t,i)=><th key={i}>{t}</th>)}</tr></thead><tbody>{values.map((row,i)=><tr key={i}><th>{tokens[i]}</th>{row.map((v,j)=><td key={j} style={{background:"rgba(48,174,231,"+Math.max(.06,Math.min(.8,Math.abs(v)))+")"}}>{Number(v).toFixed(3)}</td>)}</tr>)}</tbody></table></div></div>}
+function Architecture({title,kind,desc,flow}){return <article className="architecture-card"><span className="pill">{kind}</span><h2>{title}</h2><p>{desc}</p><div className="flow-text">{flow}</div></article>}
+function ComingSoon({title,reason}){return <section><PageHeading eyebrow="ROADMAP MODULE" title={title} desc="This module is not yet implemented."/><div className="panel coming-panel"><span className="pill warning">NOT IMPLEMENTED</span><h2>Coming in a later phase</h2><p>{reason}</p><p className="disclaimer">No placeholder controls are shown as functional.</p></div></section>}
 
 export default App;
