@@ -284,3 +284,26 @@ footer{border-color:#e5e1ec;color:#858297}
 @media(prefers-reduced-motion:reduce){
   .hero-core{animation:none}
 }
+
+
+/* INTERACTIVE TRANSFORMER VISUALIZERS */
+.visualizer-panel{display:flex;flex-direction:column;gap:18px}
+.visualizer-controls{display:flex;align-items:end;gap:14px;flex-wrap:wrap}
+.visualizer-controls label{display:flex;flex-direction:column;gap:7px;color:#66647b;font-size:12px;font-weight:650}
+.visualizer-controls input{width:150px;padding:11px 12px;border:1px solid #dedbea;border-radius:9px;background:#fbfaff;color:#292541;font:inherit}
+.visualizer-controls input:focus{outline:2px solid rgba(124,98,225,.18);border-color:#907bf0}
+.visualizer-legend,.mask-legend{display:flex;gap:18px;flex-wrap:wrap;color:#77768b;font-size:12px}
+.heatmap-scroll,.mask-scroll{overflow:auto;padding:3px 0 9px}
+.heatmap-grid,.mask-grid{display:grid;gap:4px;min-width:max-content;align-items:stretch}
+.heatmap-grid>*,.mask-grid>*{min-height:35px;display:flex;align-items:center;justify-content:center;border-radius:5px;font-size:10px}
+.heatmap-corner,.heatmap-head,.heatmap-rowhead,.mask-axis{color:#68647e;background:#f1eff7;font-weight:700;padding:5px}
+.heat-cell{font-variant-numeric:tabular-nums;border:1px solid rgba(90,75,130,.07)}
+.mask-legend span{display:flex;align-items:center;gap:7px}
+.mask-legend i{width:13px;height:13px;display:inline-block;border-radius:3px}
+.mask-allowed{background:#dff5eb;border:1px solid #8dd5b4}
+.mask-blocked{background:#fff0ed;border:1px solid #f2b0a3}
+.mask-cell.allowed{background:#dff5eb;color:#147a55;border:1px solid #bce8d4;font-size:14px}
+.mask-cell.blocked{background:#fff0ed;color:#c15f52;border:1px solid #f5d2cb;font-size:14px}
+.formula-note{display:grid;gap:9px;padding:17px;border:1px solid #e9e5f0;border-radius:12px;background:#faf9fd}
+.formula-note b{color:#4f438b}.formula-note code{display:block;padding:9px 11px;border-radius:7px;background:#24203d;color:#e7e2ff;font-size:12px;overflow:auto}.formula-note p{margin:0;color:#77768b;font-size:12px;line-height:1.7}
+@media(max-width:650px){.visualizer-controls{align-items:stretch;flex-direction:column}.visualizer-controls label,.visualizer-controls input{width:100%}.visualizer-controls button{width:100%}}
