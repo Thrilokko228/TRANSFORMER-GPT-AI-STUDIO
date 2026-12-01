@@ -1,100 +1,108 @@
 # Transformer GPT AI Studio
 
-An educational, full-stack AI studio for learning how Transformers and GPT-style language models work.
+An interactive AI/ML learning workspace built with React, Vite, FastAPI and NumPy. The current implementation focuses on real educational calculations and an honest learning roadmap.
 
-## What is included
+## Implemented now
 
-- **Gemini-powered AI chat** through a FastAPI backend. Your API key stays on your machine in a private `.env` file.
-- **Tokenizer Lab** to inspect simple word/punctuation tokens and token IDs.
-- **Attention Visualizer** to explore a small, deterministic self-attention example.
-- **Transformer learning notes** covering tokenization, embeddings, positional information, self-attention, and next-token prediction.
-- **React + Vite** frontend and **FastAPI** backend.
+- Responsive learning dashboard and navigation.
+- Connected 14-stage Transformer learning pipeline with selectable stages.
+- Educational regex tokenizer with token IDs and vocabulary (not GPT BPE).
+- Reproducible numerical scaled dot-product attention: Q, K, V, scores, softmax weights and output.
+- Optional causal mask in the attention calculation.
+- NumPy Mathematics Lab: softmax, dot product, cosine similarity, transpose and matrix multiplication.
+- Causal mask generator and sinusoidal positional-encoding API.
+- GPT / BERT / encoder-decoder architecture comparison.
+- Gemini tutor API with conversation context and beginner/intermediate/advanced level.
+- Quiz scoring with answer explanations.
+- SQLite-backed lesson completion tracking.
+- Explicit not-implemented labels for modules that do not yet have real functionality.
 
-> Educational note: the NumPy attention demo uses randomly initialized illustrative vectors. It is not a trained GPT model and its output is not a meaningful language prediction. Gemini chat uses the hosted Gemini API when a valid key is configured.
+## Important educational limits
 
-## Project structure
+The project does **not** contain pretrained GPT weights and does not perform real GPT text generation. The attention engine uses seeded random demonstration projections: its matrix operations are real and reproducible, but the weights are not learned. The tokenizer is a regex teaching example, not GPT's BPE tokenizer.
 
-```
-backend/
-  main.py
-transformer/
-  engine.py
-frontend/
-  index.html
-  package.json
-  src/
-    main.jsx
-    App.jsx
-    style.css
-.env.example
-.gitignore
-requirements.txt
-```
+The Python Lab is intentionally not enabled. Secure arbitrary Python execution requires an isolated sandbox with process, memory, time, filesystem and network restrictions. Do not run submitted code directly inside the FastAPI process.
 
-## 1. Backend setup (Python 3.11+)
+The Machine Learning, Deep Learning, Embeddings, RAG and AI Agents modules are roadmap items until their actual experiments are implemented. They are not represented as completed features.
 
-Windows PowerShell:
+## Requirements
 
-```powershell
+- Python 3.11+
+- Node.js 20+ recommended
+- A Google AI Studio API key only if you want to use the live AI Tutor. Provider quotas and availability can change.
+
+## Backend setup
+
+From the repository root:
+
+### Windows PowerShell
+
+~~~powershell
 py -3.11 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 Copy-Item .env.example .env
-```
+~~~
 
-Open `.env` and add your Gemini API key:
+Edit .env and set GEMINI_API_KEY. Keep .env private and never commit it.
 
-```env
-GEMINI_API_KEY=your_key_here
-GEMINI_MODEL=gemini-3.5-flash-lite
-```
+Start FastAPI:
 
-Get a key from [Google AI Studio](https://aistudio.google.com/apikey). API usage and billing are separate from a ChatGPT subscription; check the provider's current quota and pricing.
+~~~powershell
+python -m uvicorn backend.main:app --host 0.0.0.0 --port 8000 --reload
+~~~
 
-Start the backend from the project root:
+Health endpoint: http://127.0.0.1:8000/api/health  
+API documentation: http://127.0.0.1:8000/docs
 
-```powershell
-uvicorn backend.main:app --reload
-```
+## Frontend setup
 
-Backend health: http://127.0.0.1:8000/api/health  
-API docs: http://127.0.0.1:8000/docs
+Open a second terminal:
 
-## 2. Frontend setup
-
-Open a second PowerShell terminal:
-
-```powershell
+~~~powershell
 cd frontend
 npm install
 npm run dev
-```
+~~~
 
-Open the local URL printed by Vite (usually http://localhost:5173).
+Vite uses a proxy for /api requests to the backend on port 8000. In GitHub Codespaces, forward ports 5173 and 8000; the frontend calls relative API routes, not a hardcoded browser localhost URL.
 
-## API endpoints
+Production build:
 
-| Method | Endpoint | Purpose |
-|---|---|---|
-| GET | `/api/health` | Backend status |
-| POST | `/api/tokenize` | Tokenize text |
-| POST | `/api/attention` | Generate an illustrative attention matrix |
-| POST | `/api/chat` | Send a prompt to Gemini |
+~~~powershell
+npm run build
+~~~
+
+## Numerical API examples
+
+- POST /api/tokenize — JSON body: {"text": "hello, Transformer!"}
+- POST /api/attention — JSON body: {"text": "the animal was tired", "causal": true}
+- POST /api/math — JSON body: {"operation": "softmax", "values": [2, 1, 0.1]}
+- POST /api/causal-mask — JSON body: {"sequence_length": 5}
+- POST /api/positional-encoding — JSON body: {"sequence_length": 4, "dimension": 8}
+- GET /api/quiz
+- GET /api/progress, POST /api/progress
+
+Progress is stored in learning_progress.sqlite3 beside the backend. It is local to the machine/container running FastAPI.
+
+## Testing
+
+Run the lightweight engine tests from the repository root:
+
+~~~powershell
+python -m unittest discover -s tests -v
+~~~
+
+Run the frontend production build from frontend:
+
+~~~powershell
+npm run build
+~~~
 
 ## Security
 
-- Never commit `.env` or paste API keys into frontend code.
-- `.gitignore` excludes local secrets, virtual environments, dependencies, and generated files.
-- The frontend calls the backend; the backend calls Gemini.
-
-## Learning roadmap
-
-1. Tokens and token IDs
-2. Embeddings and positional encoding
-3. Query, Key, and Value vectors
-4. Scaled dot-product self-attention
-5. Multi-head attention and feed-forward layers
-6. Decoder-only Transformer and causal masking
-7. Training objectives and next-token generation
-
-This repository is a learning foundation. A real GPT requires a trained tokenizer, large training corpus, optimized model implementation, and substantial compute.
+- Keep GEMINI_API_KEY in the backend .env only.
+- Do not expose the database port.
+- Do not execute arbitrary user code in the FastAPI process.
+- Use HTTPS and appropriate authentication before deploying this as a multi-user service.
+- CORS is permissive for the learning/demo setup; restrict origins before public production deployment.
