@@ -90,7 +90,7 @@ def system_status():
     return {
         "backend": "online",
         "gemini_configured": bool(os.getenv("GEMINI_API_KEY", "").strip()),
-        "model": os.getenv("GEMINI_MODEL", "gemini-2.5-flash"),
+        "model": os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
         "numpy_version": np.__version__,
         "progress_storage": "sqlite",
     }
@@ -180,7 +180,7 @@ def chat(request: ChatRequest):
     try:
         from google import genai
         client = genai.Client(api_key=api_key)
-        model = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+        model = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
         safe_history = []
         for item in request.history[-12:]:
             role = item.get("role", "")
