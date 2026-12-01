@@ -1,0 +1,41 @@
+import unittest
+import numpy as np
+
+from transformer.engine import (
+    tokenize_text, stable_softmax, causal_mask,
+    sinusoidal_positions, build_attention_demo, math_calculation,
+)
+
+
+class TransformerEngineTests(unittest.TestCase):
+    def test_tokenizer_returns_ids(self):
+        result = tokenize_text("Hello, hello!")
+        self.assertEqual(result["tokens"], ["Hello", ",", "hello", "!"])
+        self.assertEqual(result["token_ids"], [0, 1, 2, 3])
+
+    def test_softmax_sums_to_one(self):
+        result = stable_softmax([2.0, 1.0, 0.0])
+        self.assertAlmostEqual(float(np.sum(result)), 1.0)
+
+    def test_causal_mask_blocks_future(self):
+        mask = np.asarray(causal_mask(4))
+        self.assertEqual(mask.tolist(), [[1,0,0,0],[1,1,0,0],[1,1,1,0],[1,1,1,1]])
+
+    def test_sinusoidal_shape(self):
+        result = sinusoidal_positions(3, 6)
+        self.assertEqual(np.asarray(result).shape, (3, 6))
+
+    def test_attention_rows_sum_to_one(self):
+        result = build_attention_demo(["one", "two", "three"], causal=True)
+        weights = np.asarray(result["attention_matrix"])
+        np.testing.assert_allclose(weights.sum(axis=1), np.ones(3), atol=1e-4)
+        self.assertEqual(weights[0, 1], 0.0)
+        self.assertEqual(weights[0, 2], 0.0)
+
+    def test_cosine_similarity(self):
+        result = math_calculation("cosine", [1, 0], [1, 0])
+        self.assertAlmostEqual(result["result"], 1.0)
+
+
+if __name__ == "__main__":
+    unittest.main()
