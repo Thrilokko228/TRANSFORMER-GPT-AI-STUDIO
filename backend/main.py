@@ -1,5 +1,6 @@
 from pathlib import Path
 import os
+import sqlite3
 
 import numpy as np
 from dotenv import load_dotenv
@@ -7,36 +8,71 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-from transformer.engine import tokenize_text, build_attention_demo
+from transformer.engine import (
+    tokenize_text, build_attention_demo, math_calculation,
+    causal_mask, sinusoidal_positions,
+)
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
-load_dotenv(PROJECT_ROOT / ".env")
+ROOT = Path(__file__).resolve().parent.parent
+load_dotenv(ROOT / ".env")
+DB_PATH = ROOT / "learning_progress.sqlite3"
 
 app = FastAPI(
     title="Transformer GPT AI Studio API",
-    description="Learning API for tokenization, self-attention, and Gemini chat.",
-    version="1.0.0",
+    description="Educational API for numerical Transformer demonstrations and AI tutoring.",
+    version="2.0.0",
 )
-
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-    ],
-    allow_credentials=True,
-    allow_methods=["*"],
+    allow_origins=["*"],
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
+
+
+def db():
+    connection = sqlite3.connect(DB_PATH)
+    connection.execute("""CREATE TABLE IF NOT EXISTS progress (
+        lesson_id TEXT PRIMARY KEY,
+        completed INTEGER NOT NULL DEFAULT 0,
+        updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )""")
+    return connection
 
 
 class TextRequest(BaseModel):
     text: str = Field(min_length=1, max_length=4000)
 
 
+class AttentionRequest(TextRequest):
+    causal: bool = True
+
+
+class MathRequest(BaseModel):
+    operation: str
+    values: list
+    second: list | None = None
+
+
+class MaskRequest(BaseModel):
+    sequence_length: int = Field(ge=1, le=64)
+
+
+class PositionRequest(BaseModel):
+    sequence_length: int = Field(ge=1, le=64)
+    dimension: int = Field(ge=2, le=128)
+
+
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=8000)
     history: list[dict[str, str]] = Field(default_factory=list, max_length=20)
+    level: str = Field(default="beginner", pattern="^(beginner|intermediate|advanced)$")
+
+
+class ProgressRequest(BaseModel):
+    lesson_id: str = Field(min_length=1, max_length=120)
+    completed: bool
 
 
 @app.get("/")
@@ -51,12 +87,12 @@ def health():
 
 @app.get("/api/system/status")
 def system_status():
-    configured = bool(os.getenv("GEMINI_API_KEY", "").strip())
     return {
         "backend": "online",
-        "gemini_configured": configured,
-        "model": os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
+        "gemini_configured": bool(os.getenv("GEMINI_API_KEY", "").strip()),
+        "model": os.getenv("GEMINI_MODEL", "gemini-2.5-flash"),
         "numpy_version": np.__version__,
+        "progress_storage": "sqlite",
     }
 
 
@@ -66,13 +102,71 @@ def tokenize(request: TextRequest):
 
 
 @app.post("/api/attention")
-def attention(request: TextRequest):
+def attention(request: AttentionRequest):
     tokens = tokenize_text(request.text)["tokens"]
     if not tokens:
         raise HTTPException(status_code=400, detail="Enter some text first.")
-    if len(tokens) > 24:
-        raise HTTPException(status_code=400, detail="Please use 24 tokens or fewer for this visualization.")
-    return build_attention_demo(tokens)
+    try:
+        return build_attention_demo(tokens, request.causal)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.post("/api/math")
+def calculate_math(request: MathRequest):
+    try:
+        return math_calculation(request.operation, request.values, request.second)
+    except (ValueError, TypeError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.post("/api/causal-mask")
+def get_causal_mask(request: MaskRequest):
+    return {"sequence_length": request.sequence_length, "mask": causal_mask(request.sequence_length)}
+
+
+@app.post("/api/positional-encoding")
+def get_positional_encoding(request: PositionRequest):
+    return {
+        "sequence_length": request.sequence_length,
+        "dimension": request.dimension,
+        "encoding": sinusoidal_positions(request.sequence_length, request.dimension),
+        "note": "Original Transformer-style sinusoidal demonstration. Modern architectures may use learned positions or RoPE.",
+    }
+
+
+@app.get("/api/quiz")
+def get_quiz():
+    return {
+        "questions": [
+            {"id": "q1", "question": "What does tokenization do?", "options": ["Converts text into tokens", "Trains a neural network", "Stores model weights", "Calculates gradients"], "answer": 0, "explanation": "Tokenization splits input text into units that a model can map to token IDs."},
+            {"id": "q2", "question": "Why does decoder-only GPT use a causal mask?", "options": ["To reduce vocabulary size", "To prevent looking at future tokens", "To normalize embeddings", "To remove punctuation"], "answer": 1, "explanation": "Causal masking ensures each position can use only itself and earlier positions."},
+            {"id": "q3", "question": "What is the role of softmax in attention?", "options": ["Convert scores into normalized weights", "Create token IDs", "Train the tokenizer", "Increase sequence length"], "answer": 0, "explanation": "Softmax converts each row of attention scores into non-negative weights that sum to one."}
+        ]
+    }
+
+
+@app.get("/api/progress")
+def get_progress():
+    connection = db()
+    rows = connection.execute("SELECT lesson_id, completed, updated_at FROM progress ORDER BY updated_at DESC").fetchall()
+    connection.close()
+    items = [{"lesson_id": row[0], "completed": bool(row[1]), "updated_at": row[2]} for row in rows]
+    completed = sum(item["completed"] for item in items)
+    return {"items": items, "completed_count": completed, "tracked_count": len(items)}
+
+
+@app.post("/api/progress")
+def save_progress(request: ProgressRequest):
+    connection = db()
+    connection.execute(
+        "INSERT INTO progress (lesson_id, completed, updated_at) VALUES (?, ?, CURRENT_TIMESTAMP) "
+        "ON CONFLICT(lesson_id) DO UPDATE SET completed=excluded.completed, updated_at=CURRENT_TIMESTAMP",
+        (request.lesson_id, int(request.completed)),
+    )
+    connection.commit()
+    connection.close()
+    return {"lesson_id": request.lesson_id, "completed": request.completed}
 
 
 @app.post("/api/chat")
@@ -81,28 +175,26 @@ def chat(request: ChatRequest):
     if not api_key:
         raise HTTPException(
             status_code=503,
-            detail="Gemini is not configured yet. Add GEMINI_API_KEY to your private .env file and restart the backend.",
+            detail="Gemini is not configured. Add GEMINI_API_KEY to your private .env file and restart the backend.",
         )
-
     try:
         from google import genai
-
         client = genai.Client(api_key=api_key)
-        model = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+        model = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
         safe_history = []
         for item in request.history[-12:]:
             role = item.get("role", "")
             content = item.get("content", "")
             if role in {"user", "assistant"} and isinstance(content, str):
-                safe_history.append(f"{role.upper()}: {content[:3000]}")
-
-        prompt = (
-            "You are a helpful tutor inside Transformer GPT AI Studio. "
-            "Explain AI, machine learning, Transformers, and programming clearly. "
-            "Use beginner-friendly steps when appropriate.\n\n"
-            + ("\n".join(safe_history) + "\n" if safe_history else "")
-            + f"USER: {request.message}\nASSISTANT:"
+                safe_history.append(role.upper() + ": " + content[:3000])
+        system = (
+            "You are the professor-style AI tutor inside Transformer GPT AI Studio. "
+            "Answer the user's actual question first. Use clear English at the requested "
+            "learning level (" + request.level + "). Explain unfamiliar terms, connect ideas, "
+            "and use formulas or Python only when helpful. Never claim an educational demo "
+            "is a trained production model. Be accurate and state uncertainty."
         )
+        prompt = system + "\n\n" + "\n".join(safe_history) + "\nUSER: " + request.message
         response = client.models.generate_content(model=model, contents=prompt)
         answer = getattr(response, "text", None)
         if not answer:
@@ -111,4 +203,5 @@ def chat(request: ChatRequest):
     except HTTPException:
         raise
     except Exception as exc:
-        raise HTTPException(status_code=502, detail=f"Gemini request failed: {str(exc)[:300]}") from exc
+        # Do not return provider internals, credentials, or stack traces to the browser.
+        raise HTTPException(status_code=502, detail="Gemini request failed. Check the model name, API quota, network, and backend logs.") from exc
