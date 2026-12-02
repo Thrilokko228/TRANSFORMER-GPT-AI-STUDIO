@@ -12,7 +12,7 @@
 - Encoder-only, decoder-only and encoder-decoder architecture visualizer.
 - PPMI + SVD embeddings from a supplied corpus.
 - Word-level bigram generation with temperature, top-k and top-p.
-- TF-IDF RAG retrieval plus Gemini semantic embeddings, cosine retrieval and source-grounded Gemini answer generation.
+- TF-IDF RAG baseline plus Gemini semantic embeddings, cosine retrieval and source-grounded Gemini answer generation.
 - Deterministic safe agent tool-calling simulator.
 - 18-question assessment bank and SQLite lesson progress.
 - Optional Gemini tutor.
@@ -26,9 +26,9 @@ These are future capabilities, not hidden or implied features:
 2. GPT-compatible BPE tokenizer and pretrained token embeddings.
 3. Training or fine-tuning larger transformer models.
 4. Pretrained Word2Vec, GloVe, FastText and sentence-transformer comparison.
-5. Persistent vector database integrations such as FAISS, Chroma or Pinecone, plus embedding caching and retrieval evaluation.
-6. LLM-generated RAG answers with source-grounded citations and evaluation.
-6. Automated RAG factuality, citation precision/recall and retrieval evaluation.\n7. A true autonomous LLM agent with controlled external tools, planning, memory and human approval.
+5. Persistent vector database integrations such as FAISS, Chroma or Pinecone, plus embedding caching.
+6. Automated RAG factuality, citation precision/recall and retrieval evaluation.
+7. A true autonomous LLM agent with controlled external tools, planning, memory and human approval.
 8. Isolated Python execution with process, memory, time, filesystem and network restrictions.
 9. Numerical training labs for CNN, RNN, LSTM, GRU, autoencoders, GANs and diffusion.
 10. Production database, deployment automation, monitoring, rate limiting, abuse protection and full authorization review for all private resources.
