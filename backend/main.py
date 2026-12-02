@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field
 from backend.auth import hash_password, verify_password, issue_token, read_token, valid_username
 from transformer.semantic_rag import answer_with_semantic_rag
 from transformer.bpe import train_byte_bpe
+from transformer.tiny_gpt import train_tiny_gpt
 
 from transformer.engine import (
     tokenize_text, build_attention_demo, math_calculation,
@@ -126,6 +127,19 @@ class SemanticRagRequest(BaseModel):
     query: str = Field(min_length=1, max_length=1000)
     chunk_size: int = Field(default=40, ge=10, le=120)
     top_k: int = Field(default=3, ge=1, le=5)
+
+
+class TinyGPTRequest(BaseModel):
+    corpus: str = Field(min_length=30, max_length=4000)
+    prompt: str = Field(min_length=1, max_length=80)
+    training_steps: int = Field(default=200, ge=20, le=500)
+    context_length: int = Field(default=16, ge=4, le=32)
+    dimension: int = Field(default=16, ge=4, le=24)
+    hidden_size: int = Field(default=32, ge=8, le=64)
+    max_new_tokens: int = Field(default=40, ge=1, le=100)
+    temperature: float = Field(default=0.8, ge=0.1, le=2.0)
+    top_k: int = Field(default=5, ge=1, le=20)
+    seed: int = Field(default=42, ge=0, le=1000000)
 
 
 class GenerationRequest(BaseModel):
@@ -267,6 +281,18 @@ def train_xor(request: XorTrainingRequest):
 def ppmi_embeddings(request: EmbeddingRequest):
     try:
         return build_ppmi_embeddings(request.text, request.window_size, request.dimension, request.focus_word)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.post("/api/generative/tiny-gpt")
+def generate_tiny_gpt(request: TinyGPTRequest):
+    try:
+        return train_tiny_gpt(
+            request.corpus, request.prompt, request.training_steps,
+            request.context_length, request.dimension, request.hidden_size,
+            request.max_new_tokens, request.temperature, request.top_k, request.seed
+        )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 

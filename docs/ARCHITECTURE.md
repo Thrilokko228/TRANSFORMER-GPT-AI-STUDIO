@@ -53,6 +53,18 @@ Browser
 - Usernames are unique case-insensitively. Passwords are never stored in plaintext.
 - `user_progress` scopes lesson completion by authenticated user ID. Existing rows from the original `progress` table are migrated to the `guest` scope so anonymous progress is preserved.
 
+## Tiny GPT training flow
+
+1. Build a character vocabulary from the submitted corpus.
+2. Create learned token embeddings and positional embeddings.
+3. Run one causal self-attention head with a triangular future-token mask.
+4. Apply a residual connection and a tanh feed-forward network.
+5. Project through tied token embeddings to next-character probabilities.
+6. Train next-character prediction with cross-entropy, manual backpropagation, gradient clipping and Adam.
+7. Generate autoregressively using temperature and top-k sampling.
+
+The model is deliberately small and trained from scratch per request. It demonstrates learned Transformer weights and causal generation, not the scale or quality of a pretrained GPT.
+
 ## Semantic RAG flow
 
 1. Split supplied paragraphs into overlapping, source-labelled chunks.
