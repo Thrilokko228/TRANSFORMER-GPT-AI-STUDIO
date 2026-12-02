@@ -45,7 +45,7 @@ class SemanticRagTests(unittest.TestCase):
             result = answer_with_semantic_rag(
                 "First document has enough words to form a chunk for testing.\n"
                 "Second document has other content and enough words to form a chunk.",
-                "What does the first document say?", chunk_size=10, top_k=2,
+                "What does the first document say?", chunk_size=20, top_k=2,
                 api_key="test-key", generation_model="test-model"
             )
         self.assertEqual(result["sources"][0]["id"], "S1-C1")
