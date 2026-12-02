@@ -78,6 +78,22 @@ npm run dev
 
 Open the Vite URL printed in the terminal (normally http://localhost:5173). The Vite development server proxies `/api` requests to FastAPI on port 8000.
 
+## Docker Compose (optional)
+
+Docker runs the frontend and API in separate containers and keeps SQLite data in a named volume. This requires Docker Desktop and additional disk space for images and dependencies.
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Edit `.env` and set `AUTH_SECRET` to a private random value of at least 32 characters. A Gemini key is optional. Then run:
+
+```powershell
+docker compose up --build -d
+```
+
+Open `http://localhost:8080`. Stop containers with `docker compose down`; the named data volume is retained. `docker compose down -v` deletes the stored progress and vector documents.
+
 ## GitHub Codespaces
 
 1. Open the repository in a Codespace.
