@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 
 from transformer.engine import (
     tokenize_text, build_attention_demo, math_calculation,
-    causal_mask, sinusoidal_positions, fit_linear_regression, train_xor_network, build_ppmi_embeddings, generate_bigram_text, retrieve_rag_context,
+    causal_mask, sinusoidal_positions, fit_linear_regression, train_xor_network, build_ppmi_embeddings, generate_bigram_text, retrieve_rag_context, run_safe_agent,
 )
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -67,6 +67,15 @@ class PositionRequest(BaseModel):
 class RegressionRequest(BaseModel):
     x: list[float] = Field(min_length=2, max_length=100)
     y: list[float] = Field(min_length=2, max_length=100)
+
+
+class AgentRequest(BaseModel):
+    task: str = Field(min_length=1, max_length=500)
+    tool: str = Field(default="auto", pattern="^(auto|calculator|text_inspector|knowledge_retriever)$")
+    expression: str = Field(default="", max_length=120)
+    text: str = Field(default="", max_length=5000)
+    documents: str = Field(default="", max_length=12000)
+    query: str = Field(default="", max_length=1000)
 
 
 class RagRequest(BaseModel):
@@ -205,6 +214,14 @@ def generate_bigram(request: GenerationRequest):
 def rag_retrieve(request: RagRequest):
     try:
         return retrieve_rag_context(request.documents, request.query, request.chunk_size, request.top_k)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.post("/api/agents/run")
+def run_agent(request: AgentRequest):
+    try:
+        return run_safe_agent(request.task, request.tool, request.expression, request.text, request.documents, request.query)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
