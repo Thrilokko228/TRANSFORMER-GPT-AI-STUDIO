@@ -11,7 +11,9 @@ An interactive AI/ML learning workspace built with React, Vite, FastAPI and NumP
 - Reproducible numerical scaled dot-product attention: Q, K, V, scores, softmax weights and output.
 - Optional causal mask in the attention calculation.
 - NumPy Mathematics Lab: softmax, dot product, cosine similarity, transpose and matrix multiplication.
-- Python Lab: six curated beginner examples for variables, lists, dictionaries, functions, conditions and exception handling, with expected outputs (no arbitrary code execution).\n- Expanded assessment bank with 18 questions across AI, ML, DL, Transformers, embeddings, generation, RAG and agents.\n- Interactive AI Agents Lab: a bounded tool-calling workflow with auto tool selection, safe arithmetic, text inspection, supplied-document retrieval and an inspectable Plan/Act/Observe/Verify trace.
+- Python Lab: six curated beginner examples for variables, lists, dictionaries, functions, conditions and exception handling, with expected outputs (no arbitrary code execution).
+- Expanded assessment bank with 18 questions across AI, ML, DL, Transformers, embeddings, generation, RAG and agents.
+- Interactive AI Agents Lab: a bounded tool-calling workflow with auto tool selection, safe arithmetic, text inspection, supplied-document retrieval and an inspectable Plan/Act/Observe/Verify trace.
 - Interactive RAG Lab: split supplied knowledge text into chunks, rank passages with TF-IDF cosine similarity, and assemble a grounded context pack for a downstream generator.
 - Interactive Generative AI Lab: train a tiny word-level bigram language model on a supplied corpus and inspect autoregressive sampling with temperature, top-k and top-p controls.
 - Interactive Embeddings Lab: build corpus-based word vectors using co-occurrence counts, PPMI and truncated SVD; inspect vectors and cosine-similarity neighbors.
