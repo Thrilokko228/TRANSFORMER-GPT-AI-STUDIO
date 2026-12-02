@@ -44,6 +44,7 @@ Browser
 | Embeddings | Co-occurrence, PPMI and truncated SVD | Count-based vectors, not Word2Vec/GloVe |
 | Generative AI | Corpus-trained word-level bigram model | Not an LLM |
 | RAG | TF-IDF baseline plus Gemini `gemini-embedding-001` semantic cosine retrieval and Gemini answer generation with source IDs | Semantic request embeddings are transient; generated source claims still require verification |
+| Retrieval evaluation | Labelled source-level Precision@k, Recall@k, MRR and Hit Rate | Single-query educational metrics; meaningful conclusions require a representative labelled test set |
 | Vector store | Authenticated per-user SQLite document/vector records and exact cosine search | Small-collection educational index; not FAISS/Chroma and not optimized for large-scale approximate search |
 | Agents | Safe calculator, text inspector and supplied-document retrieval | Deterministic tool simulator, not autonomous LLM agent |
 

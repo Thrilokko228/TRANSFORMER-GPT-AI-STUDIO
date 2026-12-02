@@ -14,7 +14,7 @@ An interactive AI and machine-learning learning workspace built with React, Vite
 - **Architecture Visualizer:** encoder-only, decoder-only and encoder-decoder model flows.
 - **Embeddings Lab:** corpus-based co-occurrence vectors using PPMI and truncated SVD, with cosine-similarity neighbours.
 - **Generative AI Lab:** a tiny word-level bigram model with autoregressive sampling, temperature, top-k and top-p controls.
-- **RAG Lab:** compare local TF-IDF retrieval with Gemini semantic embeddings, cosine ranking and Gemini-generated answers grounded in retrieved source passages.
+- **RAG Lab:** compare local TF-IDF retrieval with Gemini semantic embeddings, cosine ranking and Gemini-generated answers grounded in retrieved source passages; evaluate labelled retrieval with Precision@k, Recall@k, MRR and Hit Rate.
 - **Persistent Vector Store:** authenticated, per-user SQLite storage for externally generated embeddings, exact cosine search, metadata and deletion; designed for small educational collections.
 - **AI Agents Lab:** a bounded tool-calling workflow with safe arithmetic, text inspection, document retrieval and a visible Plan/Act/Observe/Verify trace.
 - **Assessments:** 18 questions across AI, ML, DL, Transformers, embeddings, generation, RAG and agents.
@@ -106,7 +106,7 @@ The frontend uses relative `/api` requests. In production, configure a same-orig
 | POST | `/api/deep-learning/xor` | Train the XOR MLP |
 | POST | `/api/embeddings/ppmi` | PPMI + SVD word vectors |
 | POST | `/api/generative/bigram` | Bigram text sampling |
-| POST | `/api/rag/retrieve` | Local TF-IDF passage retrieval |
+| POST | `/api/rag/retrieve` | Local TF-IDF passage retrieval |\n| POST | `/api/rag/evaluate` | Evaluate source-level retrieval precision, recall, MRR and hit rate |
 | POST | `/api/rag/semantic` | Gemini semantic retrieval and source-grounded answer generation |
 | POST | `/api/vector-store/upsert` | Store or update an authenticated user's embedding document |
 | POST | `/api/vector-store/search` | Exact cosine search over that user's stored vectors |
