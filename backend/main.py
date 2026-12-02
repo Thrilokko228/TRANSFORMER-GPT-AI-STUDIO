@@ -21,6 +21,7 @@ from transformer.rag_evaluation import evaluate_retrieval
 from transformer.cnn_lab import train_tiny_cnn
 from transformer.rnn_lab import train_tiny_rnn
 from transformer.autoencoder_lab import train_tiny_autoencoder
+from transformer.gemini_agent import run_gemini_tool_agent
 
 from transformer.engine import (
     tokenize_text, build_attention_demo, math_calculation,
@@ -65,7 +66,7 @@ async def request_safety_guard(request, call_next):
 
     path = request.url.path
     category = "auth" if path.startswith("/api/auth/") else (
-        "provider" if path in {"/api/chat", "/api/rag/semantic", "/api/generative/tiny-gpt"} else "default"
+        "provider" if path in {"/api/chat", "/api/rag/semantic", "/api/generative/tiny-gpt", "/api/agents/gemini-run"} else "default"
     )
     client_host = request.client.host if request.client else "unknown"
     key = (category, client_host)
@@ -473,6 +474,29 @@ def run_agent(request: AgentRequest):
         return run_safe_agent(request.task, request.tool, request.expression, request.text, request.documents, request.query)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.post("/api/agents/gemini-run")
+def run_gemini_agent(request: AgentRequest):
+    api_key = os.getenv("GEMINI_API_KEY", "").strip()
+    if not api_key:
+        raise HTTPException(status_code=503, detail="Gemini agent mode requires GEMINI_API_KEY in the backend environment.")
+    model = os.getenv("GEMINI_AGENT_MODEL", "gemini-2.5-flash")
+    try:
+        context_parts = []
+        if request.expression:
+            context_parts.append("Arithmetic expression: " + request.expression)
+        if request.text:
+            context_parts.append("Text to inspect:\n" + request.text)
+        if request.documents:
+            context_parts.append("Knowledge documents:\n" + request.documents)
+        if request.query:
+            context_parts.append("Knowledge search query: " + request.query)
+        return run_gemini_tool_agent(request.task, api_key, model, context="\n\n".join(context_parts))
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail="Gemini agent failed. Check the configured model, API quota, network and backend logs.") from exc
 
 
 @app.post("/api/ml/kmeans")

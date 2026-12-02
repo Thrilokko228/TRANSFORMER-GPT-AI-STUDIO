@@ -16,7 +16,7 @@ An interactive AI and machine-learning learning workspace built with React, Vite
 - **Generative AI Lab:** a word-level bigram baseline plus a trainable one-block character-level Tiny GPT with learned embeddings, causal attention, backpropagation and autoregressive generation. Tiny GPT trains from scratch per request on a small supplied corpus.
 - **RAG Lab:** compare local TF-IDF retrieval with Gemini semantic embeddings, cosine ranking and Gemini-generated answers grounded in retrieved source passages; evaluate labelled retrieval with Precision@k, Recall@k, MRR and Hit Rate.
 - **Persistent Vector Store:** authenticated, per-user SQLite storage for externally generated embeddings, exact cosine search, metadata and deletion; designed for small educational collections.
-- **AI Agents Lab:** a bounded tool-calling workflow with safe arithmetic, text inspection, document retrieval and a visible Plan/Act/Observe/Verify trace.
+- **AI Agents Lab:** a deterministic safe workflow plus optional Gemini function calling. Gemini can select only the calculator, text inspector and local document retriever; the UI shows its Plan/Act/Observe/Verify trace.
 - **Assessments:** 18 questions across AI, ML, DL, Transformers, embeddings, generation, RAG and agents.
 - **AI Tutor:** optional Gemini-powered tutoring using a server-side API key.
 - **Accounts and Learning Progress:** optional username/password accounts, PBKDF2 password hashing, signed expiring bearer sessions, and per-user SQLite progress. Existing anonymous progress is retained as guest progress.
@@ -30,7 +30,7 @@ This repository is an educational studio, not a pretrained GPT implementation.
 - The Generative AI Lab trains a small word-level bigram model on the supplied corpus. It is not an LLM and does not have GPT capabilities.
 - The Embeddings Lab uses count-based PPMI + SVD, not pretrained Word2Vec, GloVe or FastText.
 - The RAG Lab offers a local TF-IDF baseline and an optional Gemini-backed semantic path using `gemini-embedding-001` plus a Gemini answer model. Semantic RAG vectors are computed per request; the separate authenticated SQLite vector store persists user-supplied embeddings for small collections, but is not a persistent FAISS/Chroma index. Source IDs are surfaced and unknown IDs are flagged, but generated claims still require human verification.
-- The AI Agents Lab is a deterministic simulator with an allowlist of tools. It is not an autonomous LLM agent.
+- The deterministic AI Agents Lab remains available without a provider key. Optional Gemini mode is a bounded LLM tool-calling agent limited to three local tools and three tool rounds; it is not a general autonomous agent and cannot execute arbitrary code or external side effects.
 - The CNN, vanilla RNN and compact autoencoder have real numerical training tasks. Their datasets are intentionally tiny and synthetic: 4×4 image patterns, short binary sequences and correlated four-feature samples. LSTM, GRU, GAN and diffusion remain conceptual architecture explainers; these labs are not general-purpose pretrained models.
 - The Python Lab displays curated examples and expected outputs. Arbitrary code execution is intentionally disabled.
 
@@ -56,6 +56,7 @@ Open `.env` and add your Gemini key if you want the AI Tutor:
 ```env
 GEMINI_API_KEY=your_private_key
 GEMINI_MODEL=gemini-3.5-flash-lite
+GEMINI_AGENT_MODEL=gemini-2.5-flash
 AUTH_SECRET=replace_with_a_private_random_secret_at_least_32_characters
 CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
 ```
