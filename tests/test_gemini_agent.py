@@ -1,6 +1,6 @@
 import unittest
 
-from transformer.gemini_agent import execute_allowed_tool
+from transformer.gemini_agent import execute_allowed_tool, run_gemini_tool_agent
 
 
 class GeminiAgentToolTests(unittest.TestCase):
@@ -22,6 +22,14 @@ class GeminiAgentToolTests(unittest.TestCase):
         )
         self.assertIn("[S1-C1]", result["tool_result"]["context"])
         self.assertTrue(result["verified"])
+
+    def test_agent_validates_task_key_and_round_limit_before_provider_call(self):
+        with self.assertRaises(ValueError):
+            run_gemini_tool_agent("", "api-key")
+        with self.assertRaises(ValueError):
+            run_gemini_tool_agent("Explain attention", "")
+        with self.assertRaises(ValueError):
+            run_gemini_tool_agent("Explain attention", "api-key", max_tool_rounds=4)
 
     def test_rejects_unapproved_tools_and_bad_arguments(self):
         with self.assertRaises(ValueError):
