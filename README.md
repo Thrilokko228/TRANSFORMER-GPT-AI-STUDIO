@@ -9,7 +9,7 @@ An interactive AI/ML learning workspace built with React, Vite, FastAPI and NumP
 - Educational regex tokenizer with token IDs and vocabulary (not GPT BPE).
 - Reproducible numerical scaled dot-product attention: Q, K, V, scores, softmax weights and output.
 - Optional causal mask in the attention calculation.
-- NumPy Mathematics Lab: softmax, dot product, cosine similarity, transpose and matrix multiplication.
+- NumPy Mathematics Lab: softmax, dot product, cosine similarity, transpose and matrix multiplication.\n- Interactive Machine Learning Lab: one-feature linear regression fitted with NumPy least squares, prediction table, residuals, MAE, MSE, R² and fitted-line plot.
 - Causal mask generator and sinusoidal positional-encoding API.
 - GPT / BERT / encoder-decoder architecture comparison.
 - Gemini tutor API with conversation context and beginner/intermediate/advanced level.
@@ -79,7 +79,7 @@ npm run build
 - POST /api/attention — JSON body: {"text": "the animal was tired", "causal": true}
 - POST /api/math — JSON body: {"operation": "softmax", "values": [2, 1, 0.1]}
 - POST /api/causal-mask — JSON body: {"sequence_length": 5}
-- POST /api/positional-encoding — JSON body: {"sequence_length": 4, "dimension": 8}
+- POST /api/positional-encoding — JSON body: {"sequence_length": 4, "dimension": 8}\n- POST /api/ml/linear-regression — JSON body: {"x": [1, 2, 3], "y": [2, 4, 6]}
 - GET /api/quiz
 - GET /api/progress, POST /api/progress
 
