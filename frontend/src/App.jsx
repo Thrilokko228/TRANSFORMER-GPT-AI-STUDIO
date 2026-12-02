@@ -129,6 +129,9 @@ A RAG pipeline commonly splits documents into chunks, creates embeddings, retrie
   const [ragTopK, setRagTopK] = useState(3);
   const [ragResult, setRagResult] = useState(null);
   const [semanticRagResult, setSemanticRagResult] = useState(null);
+  const [ragCollection, setRagCollection] = useState("default");
+  const [ragIndexResult, setRagIndexResult] = useState(null);
+  const [persistentRagResult, setPersistentRagResult] = useState(null);
   const [agentTask, setAgentTask] = useState("Calculate 25 * 4 + 10 and verify the result.");
   const [agentTool, setAgentTool] = useState("auto");
   const [agentExpression, setAgentExpression] = useState("25 * 4 + 10");
@@ -223,6 +226,26 @@ A RAG pipeline commonly splits documents into chunks, creates embeddings, retrie
         body: JSON.stringify({ documents: ragDocuments, query: ragQuery, chunk_size: Number(ragChunkSize), top_k: Number(ragTopK) })
       });
       setSemanticRagResult(result); await markLesson("rag-semantic-answer", true);
+    } catch (e) { setError(e.message); }
+  }
+  async function runIndexRag() {
+    try {
+      setError(""); setRagIndexResult(null);
+      const result = await api("/api/rag/index", {
+        method: "POST",
+        body: JSON.stringify({ documents: ragDocuments, collection: ragCollection, chunk_size: Number(ragChunkSize) })
+      });
+      setRagIndexResult(result);
+    } catch (e) { setError(e.message); }
+  }
+  async function runQueryIndexRag() {
+    try {
+      setError(""); setPersistentRagResult(null);
+      const result = await api("/api/rag/query-index", {
+        method: "POST",
+        body: JSON.stringify({ query: ragQuery, collection: ragCollection, top_k: Number(ragTopK) })
+      });
+      setPersistentRagResult(result);
     } catch (e) { setError(e.message); }
   }
   async function runGeneration() {
@@ -330,7 +353,7 @@ A RAG pipeline commonly splits documents into chunks, creates embeddings, retrie
           {page === "Artificial Intelligence" && <AIConceptsCourse completedIds={completedIds} markLesson={markLesson}/>}
           {page === "Deep Learning" && <DeepLearningLab epochs={xorEpochs} setEpochs={setXorEpochs} learningRate={xorLearningRate} setLearningRate={setXorLearningRate} result={xorResult} run={runXorTraining}/>}
           {page === "AI Agents Lab" && <AgentLab task={agentTask} setTask={setAgentTask} tool={agentTool} setTool={setAgentTool} expression={agentExpression} setExpression={setAgentExpression} text={agentText} setText={setAgentText} documents={agentDocuments} setDocuments={setAgentDocuments} query={agentQuery} setQuery={setAgentQuery} result={agentResult} run={runAgent}/>}
-          {page === "RAG Lab" && <RAGLab documents={ragDocuments} setDocuments={setRagDocuments} query={ragQuery} setQuery={setRagQuery} chunkSize={ragChunkSize} setChunkSize={setRagChunkSize} topK={ragTopK} setTopK={setRagTopK} result={ragResult} run={runRag} semanticResult={semanticRagResult} runSemantic={runSemanticRag}/>}
+          {page === "RAG Lab" && <RAGLab documents={ragDocuments} setDocuments={setRagDocuments} query={ragQuery} setQuery={setRagQuery} chunkSize={ragChunkSize} setChunkSize={setRagChunkSize} topK={ragTopK} setTopK={setRagTopK} result={ragResult} run={runRag} semanticResult={semanticRagResult} runSemantic={runSemanticRag} collection={ragCollection} setCollection={setRagCollection} indexResult={ragIndexResult} runIndex={runIndexRag} persistentResult={persistentRagResult} runPersistent={runQueryIndexRag}/>}
           {page === "Generative AI" && <GenerativeAILab corpus={generationCorpus} setCorpus={setGenerationCorpus} prompt={generationPrompt} setPrompt={setGenerationPrompt} maxTokens={generationTokens} setMaxTokens={setGenerationTokens} temperature={generationTemperature} setTemperature={setGenerationTemperature} topK={generationTopK} setTopK={setGenerationTopK} topP={generationTopP} setTopP={setGenerationTopP} result={generationResult} run={runGeneration} tinySteps={tinyGptSteps} setTinySteps={setTinyGptSteps} tinyResult={tinyGptResult} runTinyGPT={runTinyGPT}/>}
           {page === "Embeddings Lab" && <EmbeddingsLab corpus={embeddingText} setCorpus={setEmbeddingText} windowSize={embeddingWindow} setWindowSize={setEmbeddingWindow} dimension={embeddingDimension} setDimension={setEmbeddingDimension} focusWord={embeddingFocus} setFocusWord={setEmbeddingFocus} result={embeddingResult} run={runEmbeddings}/>}
           {page === "Home" && <Home progressPercent={progressPercent} geminiReady={geminiReady} navigate={navigate} completed={completedIds.size}/>}
@@ -523,8 +546,12 @@ function AgentResult({data}) {
   return <div className="result-card"><div className="result-head"><h3>Agent execution trace</h3><span className="pill">{data.selected_tool.replaceAll("_"," ")}</span></div><div className="agent-timeline">{data.steps.map((step,i)=><article className="agent-step" key={i}><span>{String(i+1).padStart(2,"0")}</span><div><b>{step.stage}</b><p>{step.detail}</p></div></article>)}</div><div className="generated-text">{data.final_response}</div><h3>Tool result</h3><pre className="rag-context">{JSON.stringify(data.tool_result,null,2)}</pre><p className="muted">{data.safety_note}</p></div>;
 }
 
-function RAGLab({documents,setDocuments,query,setQuery,chunkSize,setChunkSize,topK,setTopK,result,run,semanticResult,runSemantic}) {
-  return <section><PageHeading eyebrow="RETRIEVAL AUGMENTED GENERATION · SEARCH STAGE" title="RAG Lab" desc="Compare transparent keyword retrieval with Gemini semantic embeddings and source-grounded answer generation."/><div className="panel lab-panel"><label className="embedding-corpus-label">Knowledge documents · separate paragraphs with new lines<textarea rows={8} value={documents} onChange={e=>setDocuments(e.target.value)}/></label><div className="rag-controls"><label>Question<input value={query} onChange={e=>setQuery(e.target.value)}/></label><label>Chunk size · words<input type="number" min="10" max="120" value={chunkSize} onChange={e=>setChunkSize(Math.max(10,Math.min(120,Number(e.target.value)||10)))}/></label><label>Top-k passages<input type="number" min="1" max="5" value={topK} onChange={e=>setTopK(Math.max(1,Math.min(5,Number(e.target.value)||1)))}/></label><button className="primary" onClick={run}>Retrieve with TF-IDF <Play size={14}/></button><button className="primary" onClick={runSemantic}>Answer with Gemini <Sparkles size={14}/></button></div>{result&&<RAGResult data={result}/>} {semanticResult&&<SemanticRAGResult data={semanticResult}/>}<div className="foundation-takeaway"><b>RAG pipeline</b><p>Documents → chunking → embeddings → cosine retrieval → cited context → Gemini answer. Compare this semantic path with the transparent TF-IDF baseline above.</p></div><p className="disclaimer">TF-IDF retrieval runs locally. Gemini semantic retrieval and answer generation require GEMINI_API_KEY on the backend and may use API quota. The generated answer must be checked against its cited passages.</p></div></section>;
+function RAGLab({documents,setDocuments,query,setQuery,chunkSize,setChunkSize,topK,setTopK,result,run,semanticResult,runSemantic,collection,setCollection,indexResult,runIndex,persistentResult,runPersistent}) {
+  return <section><PageHeading eyebrow="RETRIEVAL AUGMENTED GENERATION · SEARCH STAGE" title="RAG Lab" desc="Compare keyword retrieval, per-request semantic retrieval, and a persistent per-account semantic vector index."/><div className="panel lab-panel"><label className="embedding-corpus-label">Knowledge documents · separate paragraphs with new lines<textarea rows={8} value={documents} onChange={e=>setDocuments(e.target.value)}/></label><div className="rag-controls"><label>Question<input value={query} onChange={e=>setQuery(e.target.value)}/></label><label>Chunk size · words<input type="number" min="10" max="120" value={chunkSize} onChange={e=>setChunkSize(Math.max(10,Math.min(120,Number(e.target.value)||10)))}/></label><label>Top-k passages<input type="number" min="1" max="5" value={topK} onChange={e=>setTopK(Math.max(1,Math.min(5,Number(e.target.value)||1)))}/></label><button className="primary" onClick={run}>Retrieve with TF-IDF <Play size={14}/></button><button className="primary" onClick={runSemantic}>Answer with Gemini <Sparkles size={14}/></button></div>{result&&<RAGResult data={result}/>} {semanticResult&&<SemanticRAGResult data={semanticResult}/>}<div className="foundation-takeaway"><b>RAG pipeline</b><p>Documents → chunking → embeddings → cosine retrieval → cited context → Gemini answer. Compare this semantic path with the transparent TF-IDF baseline above.</p></div><p className="disclaimer">TF-IDF retrieval runs locally. Gemini semantic retrieval and answer generation require GEMINI_API_KEY and may consume API quota. Generated claims must be checked against source passages.</p></div><div className="panel lab-panel persistent-rag-panel"><div className="panel-heading"><div><span className="eyebrow">PERSISTENT VECTOR SEARCH · SQLITE</span><h2>Index and Search Your Knowledge</h2></div><span className="pill">ACCOUNT ISOLATED</span></div><p className="muted">Store Gemini document embeddings in SQLite so you can query the same collection again without re-embedding every document. Each signed-in account has a separate collection space.</p><label>Collection name<input value={collection} onChange={e=>setCollection(e.target.value)} maxLength={40} pattern="[A-Za-z0-9_.-]+" placeholder="default"/></label><div className="actions"><button className="primary" onClick={runIndex}>Index current documents <Database size={14}/></button><button className="primary" onClick={runPersistent}>Search saved collection <Search size={14}/></button></div>{indexResult&&<p className="index-status">Indexed {indexResult.indexed_chunks} chunks in <b>{indexResult.collection}</b> using {indexResult.embedding_model} · {indexResult.dimension} dimensions.</p>}{persistentResult&&<PersistentRAGResult data={persistentResult}/>}<p className="disclaimer">Requires GEMINI_API_KEY. Indexing replaces the selected collection for the current account. Guest sessions share a guest collection; sign in to keep your data separate. SQLite vector search scans stored vectors in the backend and is intended for small learning collections, not a large-scale FAISS/Chroma index.</p></div></section>;
+}
+
+function PersistentRAGResult({data}) {
+  return <div className="result-card"><div className="result-head"><h3>Answer from saved collection</h3><span className="pill">{data.collection}</span></div><div className="generated-text semantic-answer">{data.answer}</div><h3>Retrieved saved passages</h3>{data.sources.map(item=><article className="rag-result-card" key={item.id}><div className="result-head"><b>{item.id} · Source {item.source}</b><span className="pill">Cosine {item.score.toFixed(4)}</span></div><p>{item.text}</p></article>)}<p className="muted">Citations: {data.citation_ids.join(", ") || "None detected"}{data.unknown_citations.length ? " · Unknown: "+data.unknown_citations.join(", ") : ""}</p><p className="disclaimer">{data.note}</p></div>;
 }
 
 function SemanticRAGResult({data}) {
