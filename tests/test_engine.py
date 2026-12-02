@@ -32,6 +32,17 @@ class TransformerEngineTests(unittest.TestCase):
         self.assertEqual(weights[0, 1], 0.0)
         self.assertEqual(weights[0, 2], 0.0)
 
+    def test_linear_regression_recovers_line(self):
+        result = fit_linear_regression([1, 2, 3, 4], [3, 5, 7, 9])
+        self.assertAlmostEqual(result["slope"], 2.0)
+        self.assertAlmostEqual(result["intercept"], 1.0)
+        self.assertAlmostEqual(result["metrics"]["mse"], 0.0)
+        self.assertAlmostEqual(result["metrics"]["r2"], 1.0)
+
+    def test_linear_regression_rejects_constant_x(self):
+        with self.assertRaises(ValueError):
+            fit_linear_regression([2, 2, 2], [1, 2, 3])
+
     def test_cosine_similarity(self):
         result = math_calculation("cosine", [1, 0], [1, 0])
         self.assertAlmostEqual(result["result"], 1.0)
