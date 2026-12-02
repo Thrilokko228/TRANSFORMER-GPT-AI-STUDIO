@@ -11,7 +11,7 @@
 - Transformer processing pipeline, regex and corpus-trained byte-level BPE tokenizers, attention demonstration, causal masking and sinusoidal positions.
 - Encoder-only, decoder-only and encoder-decoder architecture visualizer.
 - PPMI + SVD embeddings from a supplied corpus.
-- Word-level bigram generation with temperature, top-k and top-p.
+- Word-level bigram baseline plus a trainable one-block character-level Transformer language model with learned embeddings, causal self-attention, backpropagation and autoregressive generation.
 - TF-IDF RAG baseline plus Gemini semantic embeddings, cosine retrieval and source-grounded Gemini answer generation.
 - Deterministic safe agent tool-calling simulator.
 - 18-question assessment bank and SQLite lesson progress.
@@ -22,7 +22,7 @@
 
 These are future capabilities, not hidden or implied features:
 
-1. A pretrained GPT/LLM model with real learned weights and full text generation.
+1. A pretrained GPT/LLM model with large-scale pretrained weights and production-quality text generation; the current Tiny GPT is trained from scratch on a small user corpus.
 2. GPT-compatible pretrained tokenizer (including exact GPT-2/tiktoken vocabulary and merge ranks) and pretrained token embeddings.
 3. Training or fine-tuning larger transformer models.
 4. Pretrained Word2Vec, GloVe, FastText and sentence-transformer comparison.
