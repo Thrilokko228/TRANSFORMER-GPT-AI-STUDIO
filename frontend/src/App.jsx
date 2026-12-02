@@ -63,7 +63,8 @@ function App() {
   const [causal, setCausal] = useState(true);
   const [stage, setStage] = useState(0);
   const [maskLength, setMaskLength] = useState(5);
-  const [mask, setMask] = useState(null);\n  const [positionLength, setPositionLength] = useState(6);\n  const [positionDimension, setPositionDimension] = useState(8);\n  const [positionResult, setPositionResult] = useState(null);
+  const [mask, setMask] = useState(null);
+  const [positionLength, setPositionLength] = useState(6);\n  const [positionDimension, setPositionDimension] = useState(8);\n  const [positionResult, setPositionResult] = useState(null);
   const [mathOperation, setMathOperation] = useState("softmax");
   const [mathValues, setMathValues] = useState("[2, 1, 0.1]");
   const [mathSecond, setMathSecond] = useState("[1, 2, 3]");
@@ -109,6 +110,20 @@ function App() {
   async function runMask() {
     try { setError(""); setMask(await api("/api/causal-mask", { method: "POST", body: JSON.stringify({ sequence_length: Number(maskLength) }) })); }
     catch (e) { setError(e.message); }
+  }
+  async function runPositions() {
+    try {
+      setError("");
+      setPositionResult(null);
+      const result = await api("/api/positional-encoding", {
+        method: "POST",
+        body: JSON.stringify({
+          sequence_length: Number(positionLength),
+          dimension: Number(positionDimension)
+        })
+      });
+      setPositionResult(result);
+    } catch (e) { setError(e.message); }
   }
   async function markLesson(id, completed) {
     try {
