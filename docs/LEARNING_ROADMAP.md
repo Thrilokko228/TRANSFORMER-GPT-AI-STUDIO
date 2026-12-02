@@ -13,7 +13,8 @@
 - PPMI + SVD embeddings from a supplied corpus.
 - Word-level bigram baseline plus a trainable one-block character-level Transformer language model with learned embeddings, causal self-attention, backpropagation and autoregressive generation.
 - TF-IDF RAG baseline plus Gemini semantic embeddings, cosine retrieval and source-grounded Gemini answer generation.
-- Authenticated, per-user persistent SQLite vector store with exact cosine search, upsert and delete APIs.\n- Labelled RAG retrieval evaluation using Precision@k, Recall@k, Mean Reciprocal Rank and Hit Rate.
+- Authenticated, per-user persistent SQLite vector store with exact cosine search, upsert and delete APIs.
+- Labelled RAG retrieval evaluation using Precision@k, Recall@k, Mean Reciprocal Rank and Hit Rate.
 - Deterministic safe agent tool-calling simulator.
 - 18-question assessment bank and SQLite lesson progress.
 - Optional Gemini tutor.
@@ -33,7 +34,7 @@ These are future capabilities, not hidden or implied features:
 7. A true autonomous LLM agent with controlled external tools, planning, memory and human approval.
 8. Isolated Python execution with process, memory, time, filesystem and network restrictions.
 9. Numerical training labs for LSTM, GRU, GANs and diffusion. A compact four-feature autoencoder now trains on a synthetic correlated dataset; larger denoising and image autoencoders remain future work. A tiny CNN and vanilla RNN now train on synthetic teaching tasks; general image datasets, deeper CNNs and larger sequence datasets remain future work.
-10. Production database, deployment automation, monitoring, rate limiting, abuse protection and full authorization review for all private resources.
+10. Managed production database, public deployment automation, monitoring, distributed rate limiting, abuse protection, backup/restore drills and full authorization review for all private resources. Docker Compose self-hosting and a basic in-process limiter are implemented, but they are not a substitute for these production controls.
 
 ## Quality gates
 
