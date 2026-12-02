@@ -13,7 +13,7 @@ An interactive AI and machine-learning learning workspace built with React, Vite
 - **Transformer Lab:** a 14-stage processing pipeline, regex tokenizer, corpus-trained byte-level BPE tokenizer with merge trace and UTF-8 round-trip check, scaled dot-product attention, causal mask and sinusoidal positional encoding.
 - **Architecture Visualizer:** encoder-only, decoder-only and encoder-decoder model flows.
 - **Embeddings Lab:** corpus-based co-occurrence vectors using PPMI and truncated SVD, with cosine-similarity neighbours.
-- **Generative AI Lab:** a tiny word-level bigram model with autoregressive sampling, temperature, top-k and top-p controls.
+- **Generative AI Lab:** a word-level bigram baseline plus a trainable one-block character-level Tiny GPT with learned embeddings, causal attention, backpropagation and autoregressive generation. Tiny GPT trains from scratch per request on a small supplied corpus.
 - **RAG Lab:** compare local TF-IDF retrieval with Gemini semantic embeddings, cosine ranking and Gemini-generated answers grounded in retrieved source passages; evaluate labelled retrieval with Precision@k, Recall@k, MRR and Hit Rate.
 - **Persistent Vector Store:** authenticated, per-user SQLite storage for externally generated embeddings, exact cosine search, metadata and deletion; designed for small educational collections.
 - **AI Agents Lab:** a bounded tool-calling workflow with safe arithmetic, text inspection, document retrieval and a visible Plan/Act/Observe/Verify trace.
@@ -29,9 +29,9 @@ This repository is an educational studio, not a pretrained GPT implementation.
 - The regex tokenizer is a transparent baseline. The new byte-level BPE trainer learns merges from the current input and reconstructs the original UTF-8 text, but it is not GPT-2/tiktoken's pretrained vocabulary, pre-tokenizer or merge ranks.
 - The Generative AI Lab trains a small word-level bigram model on the supplied corpus. It is not an LLM and does not have GPT capabilities.
 - The Embeddings Lab uses count-based PPMI + SVD, not pretrained Word2Vec, GloVe or FastText.
-- The RAG Lab offers a local TF-IDF baseline and an optional Gemini-backed semantic path using `gemini-embedding-001` plus a Gemini answer model. Semantic vectors are computed per request in memory; this is not a persistent FAISS/Chroma database. Source IDs are surfaced and unknown IDs are flagged, but generated claims still require human verification.
+- The RAG Lab offers a local TF-IDF baseline and an optional Gemini-backed semantic path using `gemini-embedding-001` plus a Gemini answer model. Semantic RAG vectors are computed per request; the separate authenticated SQLite vector store persists user-supplied embeddings for small collections, but is not a persistent FAISS/Chroma index. Source IDs are surfaced and unknown IDs are flagged, but generated claims still require human verification.
 - The AI Agents Lab is a deterministic simulator with an allowlist of tools. It is not an autonomous LLM agent.
-- CNN/RNN/LSTM/GRU/autoencoder/GAN/diffusion pages are conceptual architecture explainers; only the XOR MLP is trained numerically in the current Deep Learning Lab.
+- The CNN, vanilla RNN and compact autoencoder have real numerical training tasks. Their datasets are intentionally tiny and synthetic: 4×4 image patterns, short binary sequences and correlated four-feature samples. LSTM, GRU, GAN and diffusion remain conceptual architecture explainers; these labs are not general-purpose pretrained models.
 - The Python Lab displays curated examples and expected outputs. Arbitrary code execution is intentionally disabled.
 
 ## Requirements
