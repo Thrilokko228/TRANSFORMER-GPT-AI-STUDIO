@@ -20,7 +20,10 @@ class AuthenticationHelpersTests(unittest.TestCase):
         with patch.dict(os.environ, {"AUTH_SECRET":"test-secret-" * 4}):
             token = issue_token("user-123")
             self.assertEqual(read_token(token), "user-123")
-            parts = token.split(".")\n            signature = parts[2]\n            parts[2] = ("A" if signature[0] != "A" else "B") + signature[1:]\n            tampered = ".".join(parts)
+            parts = token.split(".")
+            signature = parts[2]
+            parts[2] = ("A" if signature[0] != "A" else "B") + signature[1:]
+            tampered = ".".join(parts)
             with self.assertRaises(ValueError): read_token(tampered)
     def test_token_requires_configured_secret(self):
         with patch.dict(os.environ, {"AUTH_SECRET":""}):
