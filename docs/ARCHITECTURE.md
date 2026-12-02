@@ -43,7 +43,7 @@ Browser
 | Deep learning | Sigmoid MLP trained with backpropagation on XOR | Tiny teaching network |
 | Embeddings | Co-occurrence, PPMI and truncated SVD | Count-based vectors, not Word2Vec/GloVe |
 | Generative AI | Corpus-trained word-level bigram model | Not an LLM |
-| RAG | TF-IDF cosine retrieval and context assembly | No LLM generation or vector database |
+| RAG | TF-IDF baseline plus Gemini `gemini-embedding-001` semantic cosine retrieval and Gemini answer generation with source IDs | Embeddings are computed per request in memory; no persistent vector database or automated factuality evaluation |
 | Agents | Safe calculator, text inspector and supplied-document retrieval | Deterministic tool simulator, not autonomous LLM agent |
 
 ## Accounts and progress storage
@@ -52,6 +52,17 @@ Browser
 - Sessions are signed HMAC-SHA256 bearer tokens with a seven-day expiry. `AUTH_SECRET` must be a private random value of at least 32 characters; the server fails closed for account operations when it is absent or too short.
 - Usernames are unique case-insensitively. Passwords are never stored in plaintext.
 - `user_progress` scopes lesson completion by authenticated user ID. Existing rows from the original `progress` table are migrated to the `guest` scope so anonymous progress is preserved.
+
+## Semantic RAG flow
+
+1. Split supplied paragraphs into overlapping, source-labelled chunks.
+2. Generate 768-dimensional document vectors with `gemini-embedding-001` using `RETRIEVAL_DOCUMENT`.
+3. Generate a query vector using `RETRIEVAL_QUERY`.
+4. Rank vectors with cosine similarity and select the requested top-k passages.
+5. Send only the selected, source-labelled passages to the configured Gemini generation model. The prompt treats document text as untrusted data and requires citations.
+6. Return answer, retrieved source passages, detected citation IDs and unknown citation IDs.
+
+Vectors are currently transient and computed for every request. Use a persistent vector index and evaluation suite for larger collections.
 - SQLite remains local to the backend instance; multi-instance deployment requires shared persistent database infrastructure and backups.
 
 ## Security boundaries

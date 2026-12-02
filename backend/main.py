@@ -11,6 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from backend.auth import hash_password, verify_password, issue_token, read_token, valid_username
+from transformer.semantic_rag import answer_with_semantic_rag
 
 from transformer.engine import (
     tokenize_text, build_attention_demo, math_calculation,
@@ -114,6 +115,13 @@ class RagRequest(BaseModel):
     top_k: int = Field(default=3, ge=1, le=5)
 
 
+class SemanticRagRequest(BaseModel):
+    documents: str = Field(min_length=10, max_length=12000)
+    query: str = Field(min_length=1, max_length=1000)
+    chunk_size: int = Field(default=40, ge=10, le=120)
+    top_k: int = Field(default=3, ge=1, le=5)
+
+
 class GenerationRequest(BaseModel):
     corpus: str = Field(min_length=8, max_length=5000)
     prompt: str = Field(min_length=1, max_length=300)
@@ -179,6 +187,7 @@ def system_status():
     return {
         "backend": "online",
         "gemini_configured": bool(os.getenv("GEMINI_API_KEY", "").strip()),
+        "semantic_rag_enabled": bool(os.getenv("GEMINI_API_KEY", "").strip()),
         "model": os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
         "numpy_version": np.__version__,
         "progress_storage": "sqlite",
@@ -254,6 +263,22 @@ def generate_bigram(request: GenerationRequest):
         return generate_bigram_text(request.corpus, request.prompt, request.max_tokens, request.temperature, request.top_k, request.top_p, request.seed)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.post("/api/rag/semantic")
+def rag_semantic(request: SemanticRagRequest):
+    api_key = os.getenv("GEMINI_API_KEY", "").strip()
+    if not api_key:
+        raise HTTPException(status_code=503, detail="Semantic RAG requires GEMINI_API_KEY in the backend environment.")
+    model = os.getenv("GEMINI_RAG_MODEL", os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"))
+    try:
+        return answer_with_semantic_rag(
+            request.documents, request.query, request.chunk_size, request.top_k, api_key, model
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail="Semantic RAG failed. Check the Gemini model, API quota, network and backend logs.") from exc
 
 
 @app.post("/api/rag/retrieve")

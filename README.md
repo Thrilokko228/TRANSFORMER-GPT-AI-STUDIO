@@ -14,7 +14,7 @@ An interactive AI and machine-learning learning workspace built with React, Vite
 - **Architecture Visualizer:** encoder-only, decoder-only and encoder-decoder model flows.
 - **Embeddings Lab:** corpus-based co-occurrence vectors using PPMI and truncated SVD, with cosine-similarity neighbours.
 - **Generative AI Lab:** a tiny word-level bigram model with autoregressive sampling, temperature, top-k and top-p controls.
-- **RAG Lab:** document chunking, TF-IDF retrieval, ranked passages and context assembly.
+- **RAG Lab:** compare local TF-IDF retrieval with Gemini semantic embeddings, cosine ranking and Gemini-generated answers grounded in retrieved source passages.
 - **AI Agents Lab:** a bounded tool-calling workflow with safe arithmetic, text inspection, document retrieval and a visible Plan/Act/Observe/Verify trace.
 - **Assessments:** 18 questions across AI, ML, DL, Transformers, embeddings, generation, RAG and agents.
 - **AI Tutor:** optional Gemini-powered tutoring using a server-side API key.
@@ -28,7 +28,7 @@ This repository is an educational studio, not a pretrained GPT implementation.
 - The tokenizer is a transparent regex teaching tokenizer, not GPT's BPE tokenizer.
 - The Generative AI Lab trains a small word-level bigram model on the supplied corpus. It is not an LLM and does not have GPT capabilities.
 - The Embeddings Lab uses count-based PPMI + SVD, not pretrained Word2Vec, GloVe or FastText.
-- The RAG Lab implements a lightweight TF-IDF retrieval baseline and context assembly. It does not call an LLM to generate a final answer or use a vector database.
+- The RAG Lab offers a local TF-IDF baseline and an optional Gemini-backed semantic path using `gemini-embedding-001` plus a Gemini answer model. Semantic vectors are computed per request in memory; this is not a persistent FAISS/Chroma database. Source IDs are surfaced and unknown IDs are flagged, but generated claims still require human verification.
 - The AI Agents Lab is a deterministic simulator with an allowlist of tools. It is not an autonomous LLM agent.
 - CNN/RNN/LSTM/GRU/autoencoder/GAN/diffusion pages are conceptual architecture explainers; only the XOR MLP is trained numerically in the current Deep Learning Lab.
 - The Python Lab displays curated examples and expected outputs. Arbitrary code execution is intentionally disabled.
@@ -104,7 +104,8 @@ The frontend uses relative `/api` requests. In production, configure a same-orig
 | POST | `/api/deep-learning/xor` | Train the XOR MLP |
 | POST | `/api/embeddings/ppmi` | PPMI + SVD word vectors |
 | POST | `/api/generative/bigram` | Bigram text sampling |
-| POST | `/api/rag/retrieve` | TF-IDF passage retrieval |
+| POST | `/api/rag/retrieve` | Local TF-IDF passage retrieval |
+| POST | `/api/rag/semantic` | Gemini semantic retrieval and source-grounded answer generation |
 | POST | `/api/agents/run` | Safe allowlisted tool workflow |
 | GET | `/api/quiz` | Quiz question bank |
 | GET / POST | `/api/progress` | Read and save lesson progress |
