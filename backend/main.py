@@ -17,6 +17,7 @@ from transformer.semantic_rag import answer_with_semantic_rag
 from transformer.bpe import train_byte_bpe
 from transformer.tiny_gpt import train_tiny_gpt
 from transformer.vector_store import upsert_document, search_documents, delete_document
+from transformer.rag_evaluation import evaluate_retrieval
 
 from transformer.engine import (
     tokenize_text, build_attention_demo, math_calculation,
@@ -173,6 +174,13 @@ class SemanticRagRequest(BaseModel):
     query: str = Field(min_length=1, max_length=1000)
     chunk_size: int = Field(default=40, ge=10, le=120)
     top_k: int = Field(default=3, ge=1, le=5)
+
+class RAGEvaluationRequest(BaseModel):
+    documents: str = Field(min_length=10, max_length=12000)
+    query: str = Field(min_length=1, max_length=1000)
+    relevant_sources: list[int] = Field(min_length=1, max_length=20)
+    chunk_size: int = Field(default=40, ge=10, le=120)
+    top_k: int = Field(default=5, ge=1, le=5)
 
 
 class TinyGPTRequest(BaseModel):
@@ -380,6 +388,17 @@ def rag_semantic(request: SemanticRagRequest):
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except Exception as exc:
         raise HTTPException(status_code=502, detail="Semantic RAG failed. Check the Gemini model, API quota, network and backend logs.") from exc
+
+
+@app.post("/api/rag/evaluate")
+def rag_evaluate(request: RAGEvaluationRequest):
+    try:
+        return evaluate_retrieval(
+            request.documents, request.query, request.relevant_sources,
+            request.chunk_size, request.top_k
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @app.post("/api/rag/retrieve")
