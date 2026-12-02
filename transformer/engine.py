@@ -166,4 +166,3 @@ def fit_linear_regression(x_values: list, y_values: list) -> dict:
         "formula": "y_hat = slope * x + intercept",
         "explanation": "The least-squares solution chooses the line that minimizes the sum of squared residuals. This is a one-feature linear regression demonstration, not a trained neural network."
     }
-}
