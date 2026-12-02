@@ -22,6 +22,7 @@ from transformer.cnn_lab import train_tiny_cnn
 from transformer.rnn_lab import train_tiny_rnn
 from transformer.lstm_lab import train_tiny_lstm
 from transformer.gru_lab import train_tiny_gru
+from transformer.diffusion_lab import diffuse_forward
 from transformer.autoencoder_lab import train_tiny_autoencoder
 from transformer.gemini_agent import run_gemini_tool_agent
 
@@ -257,6 +258,14 @@ class GRUTrainingRequest(BaseModel):
     seed: int = Field(default=42, ge=0, le=1000000)
 
 
+class DiffusionForwardRequest(BaseModel):
+    samples: list[float] = Field(min_length=4, max_length=32)
+    timesteps: int = Field(default=12, ge=2, le=50)
+    beta_start: float = Field(default=0.0001, gt=0, lt=1)
+    beta_end: float = Field(default=0.02, gt=0, lt=1)
+    seed: int = Field(default=42, ge=0, le=1000000)
+
+
 class AutoencoderTrainingRequest(BaseModel):
     samples: list[list[float]] = Field(min_length=4, max_length=128)
     epochs: int = Field(default=5000, ge=100, le=5000)
@@ -431,6 +440,17 @@ def train_gru(request: GRUTrainingRequest):
         return train_tiny_gru(
             request.sequences, request.labels, request.epochs,
             request.learning_rate, request.hidden_size, request.seed
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.post("/api/generative/diffusion-forward")
+def diffusion_forward(request: DiffusionForwardRequest):
+    try:
+        return diffuse_forward(
+            request.samples, request.timesteps, request.beta_start,
+            request.beta_end, request.seed
         )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
