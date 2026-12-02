@@ -3,7 +3,7 @@ import numpy as np
 
 from transformer.engine import (
     tokenize_text, stable_softmax, causal_mask,
-    sinusoidal_positions, build_attention_demo, math_calculation, fit_linear_regression, train_xor_network, build_ppmi_embeddings, generate_bigram_text, retrieve_rag_context, run_safe_agent, _safe_numeric_expression, kmeans_clustering,
+    sinusoidal_positions, build_attention_demo, math_calculation, fit_linear_regression, train_xor_network, build_ppmi_embeddings, generate_bigram_text, retrieve_rag_context, run_safe_agent, _safe_numeric_expression, kmeans_clustering, fit_logistic_regression,
 )
 
 
@@ -42,6 +42,18 @@ class TransformerEngineTests(unittest.TestCase):
     def test_linear_regression_rejects_constant_x(self):
         with self.assertRaises(ValueError):
             fit_linear_regression([2, 2, 2], [1, 2, 3])
+
+    def test_logistic_regression_learns_separable_classes(self):
+        features = [[0, 0], [0, 1], [1, 0], [1, 1], [2, 1], [1, 2], [3, 3], [3, 4]]
+        labels = [0, 0, 0, 0, 1, 1, 1, 1]
+        result = fit_logistic_regression(features, labels, epochs=3000, learning_rate=0.3)
+        self.assertEqual(result["accuracy"], 1.0)
+        self.assertEqual(result["predictions"], labels)
+        self.assertLess(result["final_loss"], 0.1)
+
+    def test_logistic_regression_rejects_single_class(self):
+        with self.assertRaises(ValueError):
+            fit_logistic_regression([[0, 0], [0, 1], [1, 0], [1, 1]], [1, 1, 1, 1])
 
     def test_kmeans_finds_two_separated_clusters(self):
         points = [[0, 0], [0, 1], [1, 0], [10, 10], [10, 11], [11, 10]]
