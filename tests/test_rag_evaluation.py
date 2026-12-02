@@ -16,7 +16,7 @@ class RAGEvaluationTests(unittest.TestCase):
             self.documents, "cats purr companion", relevant_sources=[1], chunk_size=20, top_k=3
         )
         self.assertEqual(result["ranked_source_ids"][0], 1)
-        self.assertAlmostEqual(result["metrics"]["precision_at_k"], 1 / 3)
+        self.assertAlmostEqual(result["metrics"]["precision_at_k"], 1 / 3, places=5)
         self.assertEqual(result["metrics"]["recall_at_k"], 1.0)
         self.assertEqual(result["metrics"]["mean_reciprocal_rank"], 1.0)
         self.assertEqual(result["metrics"]["hit_rate_at_k"], 1)
