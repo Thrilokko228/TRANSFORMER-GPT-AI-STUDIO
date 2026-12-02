@@ -1,6 +1,8 @@
 from pathlib import Path
 import os
 import sqlite3
+import threading
+import time
 import uuid
 
 import numpy as np
@@ -36,6 +38,49 @@ app.add_middleware(
     allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
+
+# Process-local abuse guard. Production deployments also need distributed edge limits.
+_RATE_WINDOW_SECONDS = 60.0
+_RATE_LIMITS = {"auth": 10, "provider": 8, "default": 120}
+_RATE_EVENTS: dict[tuple[str, str], list[float]] = {}
+_RATE_LOCK = threading.Lock()
+
+
+@app.middleware("http")
+async def request_safety_guard(request, call_next):
+    from starlette.responses import JSONResponse
+    content_length = request.headers.get("content-length")
+    if content_length:
+        try:
+            if int(content_length) > 256 * 1024:
+                return JSONResponse(status_code=413, content={"detail": "Request body exceeds the 256 KB limit."})
+        except ValueError:
+            return JSONResponse(status_code=400, content={"detail": "Invalid Content-Length header."})
+
+    path = request.url.path
+    category = "auth" if path.startswith("/api/auth/") else (
+        "provider" if path in {"/api/chat", "/api/rag/semantic", "/api/generative/tiny-gpt"} else "default"
+    )
+    client_host = request.client.host if request.client else "unknown"
+    key = (category, client_host)
+    now = time.monotonic()
+    with _RATE_LOCK:
+        recent = [stamp for stamp in _RATE_EVENTS.get(key, []) if now - stamp < _RATE_WINDOW_SECONDS]
+        if len(recent) >= _RATE_LIMITS[category]:
+            _RATE_EVENTS[key] = recent
+            retry_after = max(1, int(_RATE_WINDOW_SECONDS - (now - recent[0])))
+            return JSONResponse(
+                status_code=429,
+                content={"detail": "Too many requests. Please wait and try again."},
+                headers={"Retry-After": str(retry_after)},
+            )
+        recent.append(now)
+        _RATE_EVENTS[key] = recent
+        if len(_RATE_EVENTS) > 5000:
+            for old_key, stamps in list(_RATE_EVENTS.items()):
+                if not stamps or now - stamps[-1] >= _RATE_WINDOW_SECONDS:
+                    _RATE_EVENTS.pop(old_key, None)
+    return await call_next(request)
 
 
 def db():
