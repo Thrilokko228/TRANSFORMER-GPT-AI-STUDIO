@@ -284,3 +284,17 @@ footer{border-color:#e5e1ec;color:#858297}
 @media(prefers-reduced-motion:reduce){
   .hero-core{animation:none}
 }
+
+
+/* Interactive Transformer lab visualizations */
+.heatmap-grid{display:grid;gap:7px;margin:18px 0;max-width:760px}
+.heat-cell{aspect-ratio:1;display:grid;place-items:center;border-radius:9px;font-weight:800;font-size:14px;border:1px solid rgba(40,50,80,.08)}
+.heat-cell.visible{background:linear-gradient(145deg,#d9f5ed,#b8e9dc);color:#176b59}
+.heat-cell.blocked{background:linear-gradient(145deg,#f5e6eb,#ead3dc);color:#9b5369}
+.heat-legend{display:flex;gap:20px;flex-wrap:wrap;color:var(--muted,#68718a);font-size:12px}
+.heat-legend span{display:flex;align-items:center;gap:7px}
+.legend-visible,.legend-blocked{width:11px;height:11px;border-radius:3px;display:inline-block}
+.legend-visible{background:#b8e9dc}.legend-blocked{background:#ead3dc}
+.field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.field-grid label{display:grid;gap:8px}
+@media(max-width:650px){.field-grid{grid-template-columns:1fr}.heatmap-grid{gap:4px}.heat-cell{font-size:11px;border-radius:5px}}
