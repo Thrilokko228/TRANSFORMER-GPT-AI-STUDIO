@@ -13,6 +13,7 @@
 - PPMI + SVD embeddings from a supplied corpus.
 - Word-level bigram baseline plus a trainable one-block character-level Transformer language model with learned embeddings, causal self-attention, backpropagation and autoregressive generation.
 - TF-IDF RAG baseline plus Gemini semantic embeddings, cosine retrieval and source-grounded Gemini answer generation.
+- Authenticated, per-user persistent SQLite vector store with exact cosine search, upsert and delete APIs.
 - Deterministic safe agent tool-calling simulator.
 - 18-question assessment bank and SQLite lesson progress.
 - Optional Gemini tutor.
@@ -26,7 +27,7 @@ These are future capabilities, not hidden or implied features:
 2. GPT-compatible pretrained tokenizer (including exact GPT-2/tiktoken vocabulary and merge ranks) and pretrained token embeddings.
 3. Training or fine-tuning larger transformer models.
 4. Pretrained Word2Vec, GloVe, FastText and sentence-transformer comparison.
-5. Persistent vector database integrations such as FAISS, Chroma or Pinecone, plus embedding caching.
+5. Production-scale approximate-nearest-neighbour vector database integrations such as FAISS, Chroma or Pinecone, plus embedding caching. The current SQLite exact-search store is for small educational collections.
 6. Automated RAG factuality, citation precision/recall and retrieval evaluation.
 7. A true autonomous LLM agent with controlled external tools, planning, memory and human approval.
 8. Isolated Python execution with process, memory, time, filesystem and network restrictions.
