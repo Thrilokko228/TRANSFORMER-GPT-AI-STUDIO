@@ -3,7 +3,7 @@ import numpy as np
 
 from transformer.engine import (
     tokenize_text, stable_softmax, causal_mask,
-    sinusoidal_positions, build_attention_demo, math_calculation, fit_linear_regression, train_xor_network, build_ppmi_embeddings, generate_bigram_text, retrieve_rag_context,
+    sinusoidal_positions, build_attention_demo, math_calculation, fit_linear_regression, train_xor_network, build_ppmi_embeddings, generate_bigram_text, retrieve_rag_context, run_safe_agent, _safe_numeric_expression,
 )
 
 
@@ -42,6 +42,21 @@ class TransformerEngineTests(unittest.TestCase):
     def test_linear_regression_rejects_constant_x(self):
         with self.assertRaises(ValueError):
             fit_linear_regression([2, 2, 2], [1, 2, 3])
+
+    def test_safe_agent_calculator_and_verification(self):
+        result = run_safe_agent("Calculate this", "calculator", expression="2 + 3 * 4")
+        self.assertEqual(result["tool_result"]["value"], 14.0)
+        self.assertTrue(result["verified"])
+        self.assertEqual(result["selected_tool"], "calculator")
+
+    def test_safe_calculator_rejects_code_execution(self):
+        with self.assertRaises(ValueError):
+            _safe_numeric_expression("__import__('os').system('whoami')")
+
+    def test_agent_auto_selects_text_inspector(self):
+        result = run_safe_agent("Inspect this sentence", "auto", text="AI learns from data. AI can generalize.")
+        self.assertEqual(result["selected_tool"], "text_inspector")
+        self.assertEqual(result["tool_result"]["word_count"], 8)
 
     def test_rag_retrieval_ranks_relevant_document(self):
         docs = "Cats are small pets that purr and sleep on warm blankets.\nCars have engines, wheels and brakes for road travel."
