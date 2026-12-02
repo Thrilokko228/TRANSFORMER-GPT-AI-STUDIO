@@ -8,7 +8,7 @@ An interactive AI and machine-learning learning workspace built with React, Vite
 - **Artificial Intelligence:** six lessons covering search, knowledge representation, reasoning, planning, perception and limitations.
 - **Python Lab:** six curated beginner examples with explanations and expected output. It does not execute arbitrary submitted code.
 - **Mathematics Lab:** softmax, dot product, cosine similarity, transpose and matrix multiplication.
-- **Machine Learning:** least-squares linear regression and k-means clustering with scatter plots, centroids and inertia.
+- **Machine Learning:** least-squares linear regression, two-feature logistic classification with a decision-boundary plot, and k-means clustering with scatter plots, centroids and inertia.
 - **Deep Learning:** a NumPy 2-4-1 sigmoid network trained on XOR with backpropagation, plus conceptual ANN, CNN, RNN, LSTM, GRU, autoencoder, GAN and diffusion architecture explorers.
 - **Transformer Lab:** a 14-stage processing pipeline, educational tokenizer, scaled dot-product attention, causal mask and sinusoidal positional encoding.
 - **Architecture Visualizer:** encoder-only, decoder-only and encoder-decoder model flows.

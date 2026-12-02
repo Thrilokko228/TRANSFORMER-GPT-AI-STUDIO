@@ -554,3 +554,53 @@ def kmeans_clustering(points, k: int = 3, max_iterations: int = 50, seed: int = 
         "k": k,
         "note": "K-means alternates between assigning each point to its nearest centroid and recomputing cluster means. Cluster IDs are arbitrary labels."
     }
+
+
+def fit_logistic_regression(features, labels, epochs: int = 3000, learning_rate: float = 0.3) -> dict:
+    """Fit a two-feature binary logistic regression classifier with NumPy gradient descent."""
+    x = np.asarray(features, dtype=float)
+    y = np.asarray(labels, dtype=float)
+    if x.ndim != 2 or x.shape[1] != 2 or not 4 <= x.shape[0] <= 100:
+        raise ValueError("Provide 4-100 data points with exactly two features each.")
+    if y.ndim != 1 or y.size != x.shape[0] or not np.all(np.isin(y, [0, 1])):
+        raise ValueError("Provide one binary label (0 or 1) for every point.")
+    if not np.all(np.isfinite(x)) or not np.all(np.isfinite(y)):
+        raise ValueError("All features and labels must be finite numbers.")
+    if len(np.unique(y)) != 2:
+        raise ValueError("Training data must contain both classes, 0 and 1.")
+    if not isinstance(epochs, (int, np.integer)) or not 100 <= epochs <= 10000:
+        raise ValueError("Epochs must be between 100 and 10000.")
+    if not np.isfinite(learning_rate) or not 0.01 <= learning_rate <= 2.0:
+        raise ValueError("Learning rate must be between 0.01 and 2.0.")
+    mean = np.mean(x, axis=0)
+    scale = np.std(x, axis=0)
+    scale = np.where(scale < 1e-8, 1.0, scale)
+    normalized = (x - mean) / scale
+    weights = np.zeros(2, dtype=float)
+    bias = 0.0
+    sigmoid = lambda z: 1.0 / (1.0 + np.exp(-np.clip(z, -30, 30)))
+    history = []
+    interval = max(1, epochs // 40)
+    for epoch in range(1, epochs + 1):
+        probabilities = sigmoid(normalized @ weights + bias)
+        clipped = np.clip(probabilities, 1e-9, 1 - 1e-9)
+        loss = float(-np.mean(y * np.log(clipped) + (1 - y) * np.log(1 - clipped)))
+        if epoch == 1 or epoch % interval == 0 or epoch == epochs:
+            history.append({"epoch": epoch, "loss": round(loss, 8)})
+        error = probabilities - y
+        weights -= learning_rate * (normalized.T @ error) / len(y)
+        bias -= learning_rate * float(np.mean(error))
+    probabilities = sigmoid(normalized @ weights + bias)
+    predictions = (probabilities >= 0.5).astype(int)
+    final_loss = float(-np.mean(y * np.log(np.clip(probabilities, 1e-9, 1 - 1e-9)) + (1 - y) * np.log(np.clip(1 - probabilities, 1e-9, 1 - 1e-9))))
+    return {
+        "features": np.round(x, 4).tolist(), "labels": y.astype(int).tolist(),
+        "probabilities": np.round(probabilities, 6).tolist(),
+        "predictions": predictions.tolist(),
+        "accuracy": round(float(np.mean(predictions == y)), 4),
+        "final_loss": round(final_loss, 8), "loss_history": history,
+        "weights": np.round(weights, 6).tolist(), "bias": round(float(bias), 6),
+        "feature_mean": np.round(mean, 6).tolist(), "feature_scale": np.round(scale, 6).tolist(),
+        "epochs": epochs, "learning_rate": float(learning_rate),
+        "note": "A two-feature binary logistic regression model trained with batch gradient descent and binary cross-entropy. It is a classical ML classifier, not a neural network."
+    }

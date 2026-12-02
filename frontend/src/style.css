@@ -452,3 +452,7 @@ footer{border-color:#e5e1ec;color:#858297}
 .deep-architecture-explorer{margin-top:8px}
 .deep-architecture-explorer .architecture-flow-layout{margin-top:18px}
 .deep-architecture-explorer .architecture-detail{min-height:260px}
+
+
+/* Logistic regression classification lab */
+.classification-legend{display:flex;gap:12px;flex-wrap:wrap}

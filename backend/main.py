@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 
 from transformer.engine import (
     tokenize_text, build_attention_demo, math_calculation,
-    causal_mask, sinusoidal_positions, fit_linear_regression, train_xor_network, build_ppmi_embeddings, generate_bigram_text, retrieve_rag_context, run_safe_agent, kmeans_clustering,
+    causal_mask, sinusoidal_positions, fit_linear_regression, train_xor_network, build_ppmi_embeddings, generate_bigram_text, retrieve_rag_context, run_safe_agent, kmeans_clustering, fit_logistic_regression,
 )
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -67,6 +67,13 @@ class PositionRequest(BaseModel):
 class RegressionRequest(BaseModel):
     x: list[float] = Field(min_length=2, max_length=100)
     y: list[float] = Field(min_length=2, max_length=100)
+
+
+class LogisticRegressionRequest(BaseModel):
+    features: list[list[float]] = Field(min_length=4, max_length=100)
+    labels: list[int] = Field(min_length=4, max_length=100)
+    epochs: int = Field(default=3000, ge=100, le=10000)
+    learning_rate: float = Field(default=0.3, ge=0.01, le=2.0)
 
 
 class KMeansRequest(BaseModel):
@@ -236,6 +243,14 @@ def run_agent(request: AgentRequest):
 def run_kmeans(request: KMeansRequest):
     try:
         return kmeans_clustering(request.points, request.k, request.max_iterations)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.post("/api/ml/logistic-regression")
+def logistic_regression(request: LogisticRegressionRequest):
+    try:
+        return fit_logistic_regression(request.features, request.labels, request.epochs, request.learning_rate)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
