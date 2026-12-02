@@ -6,7 +6,7 @@
 - Python fundamentals examples with expected outputs (no arbitrary execution).
 - Six mathematics foundations topics plus live NumPy operations.
 - Supervised linear regression and logistic classification, plus unsupervised k-means.
-- Deep-learning XOR MLP, tiny 4×4 CNN, vanilla RNN sequence classification and compact autoencoder training with backpropagation/backpropagation through time.
+- Deep-learning XOR MLP, tiny 4×4 CNN, vanilla RNN and gated LSTM sequence classification plus compact autoencoder training with backpropagation/backpropagation through time.
 - Conceptual ANN, CNN, RNN, LSTM, GRU, autoencoder, GAN and diffusion architecture explorer.
 - Transformer processing pipeline, regex and corpus-trained byte-level BPE tokenizers, attention demonstration, causal masking and sinusoidal positions.
 - Encoder-only, decoder-only and encoder-decoder architecture visualizer.
@@ -33,7 +33,7 @@ These are future capabilities, not hidden or implied features:
 6. Automated RAG factuality and citation precision/recall evaluation. Retrieval ranking metrics are now available for a single labelled query; aggregate benchmark datasets and automated evaluation remain future work.
 7. A more capable autonomous LLM agent with durable task memory, multi-step planning, carefully reviewed external integrations and human approval. The current Gemini tool agent is bounded to three local tools and three rounds.
 8. Isolated Python execution with process, memory, time, filesystem and network restrictions.
-9. Numerical training labs for LSTM, GRU, GANs and diffusion. A compact four-feature autoencoder now trains on a synthetic correlated dataset; larger denoising and image autoencoders remain future work. A tiny CNN and vanilla RNN now train on synthetic teaching tasks; general image datasets, deeper CNNs and larger sequence datasets remain future work.
+9. Numerical training labs for GRU, GANs and diffusion. A compact four-feature autoencoder now trains on a synthetic correlated dataset; larger denoising and image autoencoders remain future work. A tiny CNN, vanilla RNN and LSTM now train on synthetic teaching tasks; general image datasets, deeper CNNs and larger sequence datasets remain future work.
 10. Managed production database, public deployment automation, monitoring, distributed rate limiting, abuse protection, backup/restore drills and full authorization review for all private resources. Docker Compose self-hosting and a basic in-process limiter are implemented, but they are not a substitute for these production controls.
 
 ## Quality gates
