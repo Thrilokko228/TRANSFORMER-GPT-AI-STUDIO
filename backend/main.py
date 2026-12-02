@@ -11,7 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from backend.auth import hash_password, verify_password, issue_token, read_token, valid_username
-from transformer.semantic_rag import answer_with_semantic_rag
+from transformer.semantic_rag import answer_with_semantic_rag, chunk_documents
 from transformer.bpe import train_byte_bpe
 from transformer.tiny_gpt import train_tiny_gpt
 from transformer.vector_store import embed_texts, pack_vector, rank_vector_rows, generate_grounded_answer
