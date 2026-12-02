@@ -19,6 +19,7 @@ from transformer.tiny_gpt import train_tiny_gpt
 from transformer.vector_store import upsert_document, search_documents, delete_document
 from transformer.rag_evaluation import evaluate_retrieval
 from transformer.cnn_lab import train_tiny_cnn
+from transformer.rnn_lab import train_tiny_rnn
 
 from transformer.engine import (
     tokenize_text, build_attention_demo, math_calculation,
@@ -225,6 +226,14 @@ class CNNTrainingRequest(BaseModel):
     learning_rate: float = Field(default=0.08, ge=0.001, le=0.5)
     seed: int = Field(default=42, ge=0, le=1000000)
 
+class RNNTrainingRequest(BaseModel):
+    sequences: list[list[list[float]]] = Field(min_length=4, max_length=128)
+    labels: list[int] = Field(min_length=4, max_length=128)
+    epochs: int = Field(default=4000, ge=100, le=5000)
+    learning_rate: float = Field(default=0.1, ge=0.001, le=0.5)
+    hidden_size: int = Field(default=8, ge=2, le=32)
+    seed: int = Field(default=42, ge=0, le=1000000)
+
 
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=8000)
@@ -359,6 +368,17 @@ def train_cnn(request: CNNTrainingRequest):
     try:
         return train_tiny_cnn(
             request.images, request.labels, request.epochs, request.learning_rate, request.seed
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.post("/api/deep-learning/rnn")
+def train_rnn(request: RNNTrainingRequest):
+    try:
+        return train_tiny_rnn(
+            request.sequences, request.labels, request.epochs,
+            request.learning_rate, request.hidden_size, request.seed
         )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
