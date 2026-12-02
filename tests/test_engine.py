@@ -3,7 +3,7 @@ import numpy as np
 
 from transformer.engine import (
     tokenize_text, stable_softmax, causal_mask,
-    sinusoidal_positions, build_attention_demo, math_calculation,
+    sinusoidal_positions, build_attention_demo, math_calculation, fit_linear_regression,
 )
 
 
