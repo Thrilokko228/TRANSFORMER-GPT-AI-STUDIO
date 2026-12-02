@@ -496,3 +496,61 @@ def run_safe_agent(task: str, tool_choice: str = "auto", expression: str = "", t
         "verified": verified,
         "safety_note": "Only the named built-in tools ran. No arbitrary Python, shell, filesystem or network access was granted."
     }
+
+
+def kmeans_clustering(points, k: int = 3, max_iterations: int = 50, seed: int = 42) -> dict:
+    """Run deterministic k-means with k-means++ initialization and Lloyd updates."""
+    data = np.asarray(points, dtype=float)
+    if data.ndim != 2 or data.shape[1] != 2 or not 4 <= data.shape[0] <= 100:
+        raise ValueError("Provide 4-100 two-dimensional data points.")
+    if not np.all(np.isfinite(data)):
+        raise ValueError("All point coordinates must be finite numbers.")
+    if not 2 <= k <= 6 or k > len(data):
+        raise ValueError("Choose k between 2 and 6, no greater than the point count.")
+    if not 1 <= max_iterations <= 100:
+        raise ValueError("Iterations must be between 1 and 100.")
+    if len(np.unique(data, axis=0)) < k:
+        raise ValueError("Provide at least k distinct points.")
+    rng = np.random.default_rng(seed)
+    centers = [data[int(rng.integers(len(data)))].copy()]
+    while len(centers) < k:
+        distances = np.min(np.stack([np.sum((data - center) ** 2, axis=1) for center in centers]), axis=0)
+        total = float(np.sum(distances))
+        if total <= 0:
+            remaining = [row for row in data if not any(np.array_equal(row, center) for center in centers)]
+            centers.append(remaining[0].copy())
+        else:
+            centers.append(data[int(rng.choice(len(data), p=distances / total))].copy())
+    centers = np.asarray(centers, dtype=float)
+    history = []
+    labels = np.zeros(len(data), dtype=int)
+    for iteration in range(1, max_iterations + 1):
+        distances = np.sum((data[:, None, :] - centers[None, :, :]) ** 2, axis=2)
+        labels = np.argmin(distances, axis=1)
+        updated = centers.copy()
+        for cluster in range(k):
+            members = data[labels == cluster]
+            if len(members):
+                updated[cluster] = np.mean(members, axis=0)
+            else:
+                nearest_distance = np.min(distances, axis=1)
+                updated[cluster] = data[int(np.argmax(nearest_distance))]
+        inertia = float(np.sum((data - updated[labels]) ** 2))
+        history.append({"iteration": iteration, "inertia": round(inertia, 6)})
+        converged = np.allclose(updated, centers, atol=1e-8)
+        centers = updated
+        if converged:
+            break
+    distances = np.sum((data[:, None, :] - centers[None, :, :]) ** 2, axis=2)
+    labels = np.argmin(distances, axis=1)
+    inertia = float(np.sum((data - centers[labels]) ** 2))
+    return {
+        "points": np.round(data, 4).tolist(),
+        "labels": labels.astype(int).tolist(),
+        "centroids": np.round(centers, 4).tolist(),
+        "inertia_history": history,
+        "inertia": round(inertia, 6),
+        "iterations": len(history),
+        "k": k,
+        "note": "K-means alternates between assigning each point to its nearest centroid and recomputing cluster means. Cluster IDs are arbitrary labels."
+    }
