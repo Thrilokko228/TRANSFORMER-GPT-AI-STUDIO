@@ -35,9 +35,9 @@ def train_toy_gan(steps: int = 2000, batch_size: int = 64,
         fake_prob = sigmoid(discriminator_linear * fake + discriminator_quadratic * fake * fake + discriminator_bias)
         d_real = (real_prob - 1.0) / batch_size
         d_fake = fake_prob / batch_size
-        grad_d_linear = float(np.mean(d_real * real + d_fake * fake))
-        grad_d_quadratic = float(np.mean(d_real * real * real + d_fake * fake * fake))
-        grad_d_bias = float(np.mean(d_real + d_fake))
+        grad_d_linear = float(np.sum(d_real * real + d_fake * fake))
+        grad_d_quadratic = float(np.sum(d_real * real * real + d_fake * fake * fake))
+        grad_d_bias = float(np.sum(d_real + d_fake))
         discriminator_linear -= learning_rate * float(np.clip(grad_d_linear, -2.0, 2.0))
         discriminator_quadratic -= learning_rate * float(np.clip(grad_d_quadratic, -2.0, 2.0))
         discriminator_bias -= learning_rate * float(np.clip(grad_d_bias, -2.0, 2.0))
