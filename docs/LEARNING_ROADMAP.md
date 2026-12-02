@@ -16,6 +16,7 @@
 - Deterministic safe agent tool-calling simulator.
 - 18-question assessment bank and SQLite lesson progress.
 - Optional Gemini tutor.
+- Username/password accounts with salted PBKDF2 hashes, signed expiring bearer tokens, and per-user lesson progress (guest progress retained).
 
 ## Explicitly not implemented yet
 
@@ -30,7 +31,7 @@ These are future capabilities, not hidden or implied features:
 7. A true autonomous LLM agent with controlled external tools, planning, memory and human approval.
 8. Isolated Python execution with process, memory, time, filesystem and network restrictions.
 9. Numerical training labs for CNN, RNN, LSTM, GRU, autoencoders, GANs and diffusion.
-10. Multi-user authentication, per-user progress, production database, deployment automation and monitoring.
+10. Production database, deployment automation, monitoring, rate limiting, abuse protection and full authorization review for all private resources.
 
 ## Quality gates
 
