@@ -17,7 +17,8 @@
 - Deterministic safe agent tool-calling simulator.
 - 18-question assessment bank and SQLite lesson progress.
 - Optional Gemini tutor.
-- Username/password accounts with salted PBKDF2 hashes, signed expiring bearer tokens, and per-user lesson progress (guest progress retained).\n- Docker Compose self-hosting baseline with Nginx frontend/API proxy, configurable persistent SQLite path and named data volume; both images are built in CI.
+- Username/password accounts with salted PBKDF2 hashes, signed expiring bearer tokens, and per-user lesson progress (guest progress retained).
+- Docker Compose self-hosting baseline with Nginx frontend/API proxy, configurable persistent SQLite path and named data volume; both images are built in CI.
 
 ## Explicitly not implemented yet
 
