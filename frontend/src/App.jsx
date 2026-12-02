@@ -48,7 +48,8 @@ const lessons = [
   ["embeddings-ppmi", "Build word embeddings from a corpus", "Embeddings Lab"],
   ["generative-decoding", "Autoregressive generation and sampling", "Generative AI"],
   ["rag-retrieval", "Retrieve relevant context for RAG", "RAG Lab"],
-  ["agents-tool-calling", "Plan, call and verify a tool", "AI Agents Lab"],\n  ["python-foundations", "Python fundamentals and data structures", "Python Lab"]
+  ["agents-tool-calling", "Plan, call and verify a tool", "AI Agents Lab"],
+  ["python-foundations", "Python fundamentals and data structures", "Python Lab"]
 ];
 
 async function api(path, options = {}) {
