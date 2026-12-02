@@ -43,7 +43,7 @@ Browser
 | Deep learning | Sigmoid MLP trained with backpropagation on XOR | Tiny teaching network |
 | Embeddings | Co-occurrence, PPMI and truncated SVD | Count-based vectors, not Word2Vec/GloVe |
 | Generative AI | Corpus-trained word-level bigram model | Not an LLM |
-| RAG | TF-IDF baseline plus Gemini `gemini-embedding-001` semantic cosine retrieval and Gemini answer generation with source IDs | Embeddings are computed per request in memory; no persistent vector database or automated factuality evaluation |
+| RAG | TF-IDF baseline, ephemeral Gemini semantic retrieval, and persistent SQLite vector index with per-account collections and grounded Gemini answers | SQLite uses a linear cosine scan; no FAISS/Chroma-scale index or automated factuality evaluation |
 | Agents | Safe calculator, text inspector and supplied-document retrieval | Deterministic tool simulator, not autonomous LLM agent |
 
 ## Accounts and progress storage
@@ -74,7 +74,7 @@ The model is deliberately small and trained from scratch per request. It demonst
 5. Send only the selected, source-labelled passages to the configured Gemini generation model. The prompt treats document text as untrusted data and requires citations.
 6. Return answer, retrieved source passages, detected citation IDs and unknown citation IDs.
 
-Vectors are currently transient and computed for every request. Use a persistent vector index and evaluation suite for larger collections.
+The `/api/rag/semantic` path computes vectors per request. The `/api/rag/index` and `/api/rag/query-index` paths persist 768-dimensional float32 vectors as SQLite BLOBs, keyed by account ID and collection name. Re-indexing replaces that account's selected collection. Queries scan the collection and rank by cosine similarity. This is appropriate for small learning corpora; use FAISS/Chroma and a retrieval evaluation suite for larger collections.
 - SQLite remains local to the backend instance; multi-instance deployment requires shared persistent database infrastructure and backups.
 
 ## Security boundaries
