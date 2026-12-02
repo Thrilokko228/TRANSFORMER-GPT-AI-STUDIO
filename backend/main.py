@@ -53,6 +53,7 @@ def db():
     )""")
     connection.execute("""INSERT OR IGNORE INTO user_progress (user_id, lesson_id, completed, updated_at)
         SELECT 'guest', lesson_id, completed, updated_at FROM progress""")
+    connection.commit()
     return connection
 
 
