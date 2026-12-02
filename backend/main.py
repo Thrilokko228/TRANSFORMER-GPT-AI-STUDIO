@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 
 from transformer.engine import (
     tokenize_text, build_attention_demo, math_calculation,
-    causal_mask, sinusoidal_positions, fit_linear_regression, train_xor_network,
+    causal_mask, sinusoidal_positions, fit_linear_regression, train_xor_network, build_ppmi_embeddings,
 )
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -67,6 +67,13 @@ class PositionRequest(BaseModel):
 class RegressionRequest(BaseModel):
     x: list[float] = Field(min_length=2, max_length=100)
     y: list[float] = Field(min_length=2, max_length=100)
+
+
+class EmbeddingRequest(BaseModel):
+    text: str = Field(min_length=4, max_length=5000)
+    window_size: int = Field(default=2, ge=1, le=4)
+    dimension: int = Field(default=8, ge=2, le=16)
+    focus_word: str | None = Field(default=None, max_length=40)
 
 
 class XorTrainingRequest(BaseModel):
@@ -157,6 +164,14 @@ def linear_regression(request: RegressionRequest):
 def train_xor(request: XorTrainingRequest):
     try:
         return train_xor_network(request.epochs, request.learning_rate)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.post("/api/embeddings/ppmi")
+def ppmi_embeddings(request: EmbeddingRequest):
+    try:
+        return build_ppmi_embeddings(request.text, request.window_size, request.dimension, request.focus_word)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
