@@ -483,7 +483,16 @@ def run_gemini_agent(request: AgentRequest):
         raise HTTPException(status_code=503, detail="Gemini agent mode requires GEMINI_API_KEY in the backend environment.")
     model = os.getenv("GEMINI_AGENT_MODEL", "gemini-2.5-flash")
     try:
-        return run_gemini_tool_agent(request.task, api_key, model)
+        context_parts = []
+        if request.expression:
+            context_parts.append("Arithmetic expression: " + request.expression)
+        if request.text:
+            context_parts.append("Text to inspect:\\n" + request.text)
+        if request.documents:
+            context_parts.append("Knowledge documents:\\n" + request.documents)
+        if request.query:
+            context_parts.append("Knowledge search query: " + request.query)
+        return run_gemini_tool_agent(request.task, api_key, model, context="\\n\\n".join(context_parts))
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except Exception as exc:
