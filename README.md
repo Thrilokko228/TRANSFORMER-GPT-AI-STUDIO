@@ -103,7 +103,8 @@ The frontend uses relative `/api` requests. In production, configure a same-orig
 | POST | `/api/ml/linear-regression` | Least-squares regression |
 | POST | `/api/ml/logistic-regression` | Two-feature binary classification |
 | POST | `/api/ml/kmeans` | K-means clustering |
-| POST | `/api/deep-learning/xor` | Train the XOR MLP |\n| POST | `/api/deep-learning/cnn` | Train a tiny 4×4 convolutional classifier |
+| POST | `/api/deep-learning/xor` | Train the XOR MLP |
+| POST | `/api/deep-learning/cnn` | Train a tiny 4×4 convolutional classifier |
 | POST | `/api/embeddings/ppmi` | PPMI + SVD word vectors |
 | POST | `/api/generative/bigram` | Bigram text sampling |
 | POST | `/api/rag/retrieve` | Local TF-IDF passage retrieval |\n| POST | `/api/rag/evaluate` | Evaluate source-level retrieval precision, recall, MRR and hit rate |
