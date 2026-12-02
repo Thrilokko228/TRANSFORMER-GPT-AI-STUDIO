@@ -218,3 +218,59 @@ def train_xor_network(epochs: int = 3000, learning_rate: float = 0.8) -> dict:
         "hidden_activations": np.round(hidden, 4).tolist(),
         "note": "A small neural network trained from scratch on the four XOR examples using sigmoid activations, mean-squared error and backpropagation. It is a teaching demo, not a general-purpose pretrained model."
     }
+
+
+def build_ppmi_embeddings(text: str, window_size: int = 2, dimension: int = 8, focus_word: str | None = None) -> dict:
+    """Build small count-based word vectors using PPMI and truncated SVD."""
+    if not isinstance(text, str) or len(text) > 5000:
+        raise ValueError("Provide a corpus containing at most 5000 characters.")
+    if not 1 <= window_size <= 4 or not 2 <= dimension <= 16:
+        raise ValueError("Window size must be 1-4 and embedding dimension 2-16.")
+    tokens = re.findall(r"[a-zA-Z]+(?:'[a-zA-Z]+)?", text.lower())
+    if len(tokens) < 4:
+        raise ValueError("Enter at least four words to build a useful co-occurrence matrix.")
+    words = list(dict.fromkeys(tokens))
+    if len(words) < 2 or len(words) > 40:
+        raise ValueError("The corpus must contain between 2 and 40 unique words.")
+    index = {word: i for i, word in enumerate(words)}
+    counts = np.zeros((len(words), len(words)), dtype=float)
+    for position, token in enumerate(tokens):
+        for offset in range(1, window_size + 1):
+            weight = 1.0 / offset
+            left = position - offset
+            right = position + offset
+            if left >= 0 and tokens[left] != token:
+                counts[index[token], index[tokens[left]]] += weight
+            if right < len(tokens) and tokens[right] != token:
+                counts[index[token], index[tokens[right]]] += weight
+    total = float(np.sum(counts))
+    if total <= 0:
+        raise ValueError("The corpus did not produce context pairs. Add more varied words.")
+    row_sum = np.sum(counts, axis=1, keepdims=True)
+    col_sum = np.sum(counts, axis=0, keepdims=True)
+    expected = (row_sum @ col_sum) / total
+    with np.errstate(divide="ignore", invalid="ignore"):
+        ppmi = np.maximum(np.log(np.divide(counts * total, expected, out=np.zeros_like(counts), where=expected > 0)), 0.0)
+    u, singular, _ = np.linalg.svd(ppmi, full_matrices=False)
+    size = min(dimension, len(singular))
+    vectors = np.zeros((len(words), dimension), dtype=float)
+    if size:
+        vectors[:, :size] = u[:, :size] * np.sqrt(singular[:size])
+    norms = np.linalg.norm(vectors, axis=1, keepdims=True)
+    normalized = np.divide(vectors, norms, out=np.zeros_like(vectors), where=norms > 0)
+    similarities = normalized @ normalized.T
+    focus = (focus_word or words[0]).strip().lower()
+    if focus not in index:
+        raise ValueError("Focus word is not present in the corpus vocabulary.")
+    focus_index = index[focus]
+    nearest = sorted(((word, float(similarities[focus_index, i])) for i, word in enumerate(words) if i != focus_index), key=lambda item: item[1], reverse=True)[:5]
+    return {
+        "words": words, "focus_word": focus,
+        "embeddings": np.round(vectors, 4).tolist(),
+        "similarity_matrix": np.round(similarities, 4).tolist(),
+        "cooccurrence_matrix": np.round(counts, 3).tolist(),
+        "nearest_neighbors": [{"word": word, "similarity": round(score, 4)} for word, score in nearest],
+        "window_size": window_size, "dimension": dimension,
+        "method": "Positive Pointwise Mutual Information (PPMI) + truncated Singular Value Decomposition (SVD)",
+        "note": "These are corpus-trained count-based distributional vectors. This lab is not Word2Vec, GloVe, FastText or a pretrained embedding model."
+    }
