@@ -5,7 +5,9 @@ An interactive AI/ML learning workspace built with React, Vite, FastAPI and NumP
 ## Implemented now
 
 - Responsive learning dashboard and navigation.
-- Six-lesson Artificial Intelligence concepts course covering search, knowledge representation, reasoning, planning and perception.\n- Deep Learning architecture explorer covering ANN/MLP, CNN, RNN, LSTM, GRU, autoencoders, GANs and diffusion, alongside the trained XOR network experiment.\n- Six-lesson AI Foundations course covering AI/ML/DL, learning paradigms, workflow, evaluation and responsible AI, with saved lesson completion.
+- Six-lesson Artificial Intelligence concepts course covering search, knowledge representation, reasoning, planning and perception.
+- Deep Learning architecture explorer covering ANN/MLP, CNN, RNN, LSTM, GRU, autoencoders, GANs and diffusion, alongside the trained XOR network experiment.
+- Six-lesson AI Foundations course covering AI/ML/DL, learning paradigms, workflow, evaluation and responsible AI, with saved lesson completion.
 - Connected 14-stage Transformer learning pipeline with selectable stages.
 - Educational regex tokenizer with token IDs and vocabulary (not GPT BPE).
 - Reproducible numerical scaled dot-product attention: Q, K, V, scores, softmax weights and output.
@@ -18,7 +20,8 @@ An interactive AI/ML learning workspace built with React, Vite, FastAPI and NumP
 - Interactive Generative AI Lab: train a tiny word-level bigram language model on a supplied corpus and inspect autoregressive sampling with temperature, top-k and top-p controls.
 - Interactive Embeddings Lab: build corpus-based word vectors using co-occurrence counts, PPMI and truncated SVD; inspect vectors and cosine-similarity neighbors.
 - Interactive Deep Learning Lab: a deterministic 2-4-1 sigmoid MLP trained on XOR with NumPy backpropagation, configurable epochs and learning rate, loss curve, activations and predictions.
-- Interactive Machine Learning Lab: fit one-feature linear regression and run k-means clustering with centroid plots, cluster labels and inertia history.\n- Interactive Machine Learning Lab: one-feature linear regression fitted with NumPy least squares, prediction table, residuals, MAE, MSE, R² and fitted-line plot.
+- Interactive Machine Learning Lab: fit one-feature linear regression and run k-means clustering with centroid plots, cluster labels and inertia history.
+- Interactive Machine Learning Lab: one-feature linear regression fitted with NumPy least squares, prediction table, residuals, MAE, MSE, R² and fitted-line plot.
 - Causal mask generator and sinusoidal positional-encoding API.
 - GPT / BERT / encoder-decoder architecture comparison.
 - Gemini tutor API with conversation context and beginner/intermediate/advanced level.
