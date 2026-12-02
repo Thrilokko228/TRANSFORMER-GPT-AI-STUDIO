@@ -14,6 +14,7 @@ from backend.auth import hash_password, verify_password, issue_token, read_token
 from transformer.semantic_rag import answer_with_semantic_rag
 from transformer.bpe import train_byte_bpe
 from transformer.tiny_gpt import train_tiny_gpt
+from transformer.vector_store import embed_texts, pack_vector, rank_vector_rows, generate_grounded_answer
 
 from transformer.engine import (
     tokenize_text, build_attention_demo, math_calculation,
@@ -48,6 +49,12 @@ def db():
     connection.execute("""CREATE TABLE IF NOT EXISTS users (
         id TEXT PRIMARY KEY, username TEXT NOT NULL UNIQUE COLLATE NOCASE,
         password_hash TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )""")
+    connection.execute("""CREATE TABLE IF NOT EXISTS rag_chunks (
+        user_id TEXT NOT NULL, collection TEXT NOT NULL, chunk_id TEXT NOT NULL,
+        source INTEGER NOT NULL, text TEXT NOT NULL, embedding BLOB NOT NULL,
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (user_id, collection, chunk_id)
     )""")
     connection.execute("""CREATE TABLE IF NOT EXISTS user_progress (
         user_id TEXT NOT NULL, lesson_id TEXT NOT NULL,
@@ -119,6 +126,18 @@ class RagRequest(BaseModel):
     documents: str = Field(min_length=10, max_length=12000)
     query: str = Field(min_length=1, max_length=1000)
     chunk_size: int = Field(default=40, ge=10, le=120)
+    top_k: int = Field(default=3, ge=1, le=5)
+
+
+class RagIndexRequest(BaseModel):
+    documents: str = Field(min_length=10, max_length=12000)
+    collection: str = Field(default="default", min_length=1, max_length=40, pattern=r"^[a-zA-Z0-9_.-]+$")
+    chunk_size: int = Field(default=40, ge=10, le=120)
+
+
+class RagIndexQueryRequest(BaseModel):
+    query: str = Field(min_length=1, max_length=1000)
+    collection: str = Field(default="default", min_length=1, max_length=40, pattern=r"^[a-zA-Z0-9_.-]+$")
     top_k: int = Field(default=3, ge=1, le=5)
 
 
@@ -303,6 +322,75 @@ def generate_bigram(request: GenerationRequest):
         return generate_bigram_text(request.corpus, request.prompt, request.max_tokens, request.temperature, request.top_k, request.top_p, request.seed)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.post("/api/rag/index")
+def rag_index(request: RagIndexRequest, user=Depends(authenticated_user)):
+    api_key = os.getenv("GEMINI_API_KEY", "").strip()
+    if not api_key:
+        raise HTTPException(status_code=503, detail="Vector indexing requires GEMINI_API_KEY in the backend environment.")
+    try:
+        chunks = chunk_documents(request.documents, request.chunk_size)
+        vectors = embed_texts(
+            [f"Document passage: {item['text']}" for item in chunks],
+            "RETRIEVAL_DOCUMENT", api_key
+        )
+        user_id = user["id"] if user else "guest"
+        collection = request.collection.lower()
+        connection = db()
+        try:
+            connection.execute("DELETE FROM rag_chunks WHERE user_id = ? AND collection = ?", (user_id, collection))
+            connection.executemany(
+                "INSERT INTO rag_chunks (user_id, collection, chunk_id, source, text, embedding) VALUES (?, ?, ?, ?, ?, ?)",
+                [(user_id, collection, item["id"], item["source"], item["text"], pack_vector(vector))
+                 for item, vector in zip(chunks, vectors)]
+            )
+            connection.commit()
+        finally:
+            connection.close()
+        return {
+            "collection": collection, "indexed_chunks": len(chunks),
+            "embedding_model": "gemini-embedding-001", "dimension": 768,
+            "storage": "SQLite persistent vector store",
+            "note": "Indexing replaces the selected collection for this account. Other accounts' collections are isolated."
+        }
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail="Vector indexing failed. Check the Gemini embedding model, API quota and backend logs.") from exc
+
+
+@app.post("/api/rag/query-index")
+def rag_query_index(request: RagIndexQueryRequest, user=Depends(authenticated_user)):
+    api_key = os.getenv("GEMINI_API_KEY", "").strip()
+    if not api_key:
+        raise HTTPException(status_code=503, detail="Vector search requires GEMINI_API_KEY in the backend environment.")
+    user_id = user["id"] if user else "guest"
+    collection = request.collection.lower()
+    connection = db()
+    rows = connection.execute(
+        "SELECT chunk_id, source, text, embedding FROM rag_chunks WHERE user_id = ? AND collection = ?",
+        (user_id, collection)
+    ).fetchall()
+    connection.close()
+    if not rows:
+        raise HTTPException(status_code=404, detail="This collection is empty. Index your documents first.")
+    model = os.getenv("GEMINI_RAG_MODEL", os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"))
+    try:
+        query_vector = embed_texts([f"Question: {request.query}"], "RETRIEVAL_QUERY", api_key)[0]
+        sources = rank_vector_rows(rows, query_vector, request.top_k)
+        answer = generate_grounded_answer(request.query, sources, api_key, model)
+        return {
+            "collection": collection, "answer": answer["answer"], "sources": sources,
+            "citation_ids": answer["citation_ids"], "unknown_citations": answer["unknown_citations"],
+            "context": answer["context"], "embedding_model": "gemini-embedding-001",
+            "generation_model": model, "storage": "SQLite persistent vector store",
+            "note": "The retrieved vectors persist in SQLite and are isolated by account. Verify generated claims against the cited source passages."
+        }
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail="Vector search failed. Check the Gemini models, API quota and backend logs.") from exc
 
 
 @app.post("/api/rag/semantic")
