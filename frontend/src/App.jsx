@@ -43,7 +43,7 @@ const lessons = [
   ["attention", "Scaled dot-product attention", "Transformer Lab"],
   ["causal-mask", "Causal masking", "Transformer Lab"],
   ["softmax", "Softmax and probabilities", "Mathematics Lab"],
-  ["gpt", "GPT decoder-only architecture", "GPT Architecture"]
+  ["gpt", "GPT decoder-only architecture", "GPT Architecture"],\n  ["deep-learning-xor", "Train a neural network on XOR", "Deep Learning"]
 ];
 
 async function api(path, options = {}) {
@@ -79,7 +79,7 @@ function App() {
   const [mathResult, setMathResult] = useState(null);
   const [regressionX, setRegressionX] = useState("[1, 2, 3, 4, 5]");
   const [regressionY, setRegressionY] = useState("[2, 4, 5, 4, 5]");
-  const [regressionResult, setRegressionResult] = useState(null);
+  const [regressionResult, setRegressionResult] = useState(null);\n  const [xorEpochs, setXorEpochs] = useState(3000);\n  const [xorLearningRate, setXorLearningRate] = useState(0.8);\n  const [xorResult, setXorResult] = useState(null);
   const [messages, setMessages] = useState([]);
   const [message, setMessage] = useState("");
   const [level, setLevel] = useState("beginner");
@@ -127,7 +127,7 @@ function App() {
       setRegressionResult({ ...result, x, y });
     } catch (e) { setError(e.message || "Enter valid JSON arrays."); }
   }
-  async function runMask() {
+  async function runXorTraining() {\n    try { setError(""); setXorResult(null); const result = await api("/api/deep-learning/xor", { method: "POST", body: JSON.stringify({ epochs: Number(xorEpochs), learning_rate: Number(xorLearningRate) }) }); setXorResult(result); await markLesson("deep-learning-xor", true); }\n    catch (e) { setError(e.message); }\n  }\n  async function runMask() {
     try { setError(""); setMask(await api("/api/causal-mask", { method: "POST", body: JSON.stringify({ sequence_length: Number(maskLength) }) })); }
     catch (e) { setError(e.message); }
   }
@@ -176,7 +176,7 @@ function App() {
       <aside className="sidebar">
         <div className="brand"><div className="brand-mark"><BrainCircuit size={23}/></div><div><b>TRANSFORMER</b><span>GPT AI STUDIO</span></div></div>
         <div className="side-label">LEARNING WORKSPACE</div>
-        <nav>{nav.map(([name, Icon]) => <button key={name} className={page === name ? "nav-link active" : "nav-link"} onClick={() => navigate(name)}><Icon size={16}/><span>{name}</span>{["Python Lab","Artificial Intelligence","Deep Learning","Generative AI","Embeddings Lab","RAG Lab","AI Agents Lab"].includes(name) && <i className="soon-dot"/>}</button>)}</nav>
+        <nav>{nav.map(([name, Icon]) => <button key={name} className={page === name ? "nav-link active" : "nav-link"} onClick={() => navigate(name)}><Icon size={16}/><span>{name}</span>{["Python Lab","Artificial Intelligence","Generative AI","Embeddings Lab","RAG Lab","AI Agents Lab"].includes(name) && <i className="soon-dot"/>}</button>)}</nav>
         <div className="side-bottom"><span className={health === "Online" ? "status-dot" : "status-dot off"}/><span>Backend {health}</span><p>Learn it. Calculate it. Understand it.</p></div>
       </aside>
       <main className="main-area">
@@ -184,7 +184,7 @@ function App() {
         <div className="page-content">
           {error && <div className="error-banner" role="alert">{error}<button onClick={() => setError("")}>Dismiss</button></div>}
 
-          {page === "AI Foundations" && <FoundationsCourse completedIds={completedIds} markLesson={markLesson}/>}
+          {page === "AI Foundations" && <FoundationsCourse completedIds={completedIds} markLesson={markLesson}/>}\n          {page === "Deep Learning" && <DeepLearningLab epochs={xorEpochs} setEpochs={setXorEpochs} learningRate={xorLearningRate} setLearningRate={setXorLearningRate} result={xorResult} run={runXorTraining}/>}
           {page === "Home" && <Home progressPercent={progressPercent} geminiReady={geminiReady} navigate={navigate} completed={completedIds.size}/>}
           {page === "Transformer Lab" && <section>
             <div className="page-heading"><div><span className="eyebrow">14-STAGE CONNECTED PIPELINE</span><h1>Transformer Lab</h1><p>Follow how input text moves through a Transformer. Select any stage to learn its role.</p></div><span className="pill">EDUCATIONAL MODEL</span></div>
@@ -248,7 +248,7 @@ function App() {
           {page === "Settings" && <section><PageHeading eyebrow="APPLICATION STATUS" title="Settings" desc="Check backend connectivity and configure the tutor securely."/><div className="panel settings-panel"><div className="setting-row"><span>Backend status</span><b>{health}</b></div><div className="setting-row"><span>Gemini API</span><b>{geminiReady?"Configured":"Not configured"}</b></div><div className="setting-row"><span>Configured model</span><b>{model||"Unavailable"}</b></div><div className="setting-row"><span>Progress storage</span><b>SQLite on backend</b></div><p className="disclaimer"><LockKeyhole size={14}/> Add GEMINI_API_KEY only to the private backend .env file. Never place it in frontend source code or commit it to GitHub.</p></div></section>}
 
           {page==="Python Lab"&&<ComingSoon title="Python Lab" reason="A secure isolated execution sandbox is not configured in this repository. Running arbitrary Python inside the FastAPI process would be unsafe, so this module is intentionally not presented as working."/>}
-          {["Artificial Intelligence","Deep Learning","Generative AI","Embeddings Lab","RAG Lab","AI Agents Lab"].includes(page)&&<ComingSoon title={page} reason="This module is planned in the learning roadmap but its interactive lessons and experiments have not yet been implemented. It is intentionally marked incomplete rather than showing fake functionality."/>}
+          {["Artificial Intelligence","Generative AI","Embeddings Lab","RAG Lab","AI Agents Lab"].includes(page)&&<ComingSoon title={page} reason="This module is planned in the learning roadmap but its interactive lessons and experiments have not yet been implemented. It is intentionally marked incomplete rather than showing fake functionality."/>}
           <footer>TRANSFORMER GPT AI STUDIO <span>Educational calculations • Not a pretrained GPT model</span></footer>
         </div>
       </main>
@@ -333,6 +333,16 @@ function FoundationsCourse({completedIds,markLesson}) {
       <article className="panel foundation-content"><span className="eyebrow">LESSON {selected+1} OF {foundationLessons.length}</span><h2>{lesson.title}</h2><p className="foundation-goal">{lesson.goal}</p><div className="foundation-section"><h3>Explanation</h3><p>{lesson.body}</p></div><div className="foundation-example"><b>Example</b><p>{lesson.example}</p></div><div className="foundation-takeaway"><b>Remember</b><p>{lesson.takeaway}</p></div><div className="stage-controls"><button className="secondary" disabled={selected===0} onClick={()=>setSelected(i=>i-1)}>Previous lesson</button><button className={done?"secondary":"primary"} onClick={()=>markLesson(lesson.id,!done)}>{done?"Mark incomplete":"Mark lesson complete"}</button><button className="primary" disabled={selected===foundationLessons.length-1} onClick={()=>setSelected(i=>i+1)}>Next lesson <ChevronRight size={14}/></button></div><p className="disclaimer">Learning note: these lessons introduce core concepts. Later labs will provide hands-on experiments with real datasets and models.</p></article>
     </div>
   </section>;
+}
+
+function DeepLearningLab({epochs,setEpochs,learningRate,setLearningRate,result,run}) {
+  return <section><PageHeading eyebrow="NUMPY · NEURAL NETWORK FROM SCRATCH" title="Deep Learning Lab" desc="Train a tiny multi-layer perceptron to learn XOR. Change training settings and inspect how backpropagation reduces the loss."/><div className="panel lab-panel"><div className="deep-learning-intro"><div><span className="eyebrow">NETWORK ARCHITECTURE</span><h2>2 → 4 → 1</h2><p>Two input features, four hidden sigmoid neurons and one sigmoid output neuron.</p></div><div className="xor-truth"><b>XOR truth table</b><div className="table-scroll"><table><thead><tr><th>x₁</th><th>x₂</th><th>Target</th></tr></thead><tbody>{[[0,0,0],[0,1,1],[1,0,1],[1,1,0]].map(row=><tr key={row.join("")}>{row.map((v,i)=><td key={i}>{v}</td>)}</tr>)}</tbody></table></div></div></div><div className="deep-controls"><label>Training epochs <input type="number" min="100" max="10000" step="100" value={epochs} onChange={e=>setEpochs(Math.max(100,Math.min(10000,Number(e.target.value)||100)))}/></label><label>Learning rate <input type="number" min="0.01" max="5" step="0.05" value={learningRate} onChange={e=>setLearningRate(Math.max(.01,Math.min(5,Number(e.target.value)||.8)))}/></label><button className="primary" onClick={run}>Train neural network <Play size={14}/></button></div>{result&&<XorTrainingResult data={result}/>}<p className="disclaimer">The network is initialized with deterministic random weights and trained in the backend using NumPy gradient descent and backpropagation. No pretrained weights are used.</p></div></section>;
+}
+
+function XorTrainingResult({data}) {
+  const points=data.loss_history, maxLoss=Math.max(...points.map(p=>p.loss),data.initial_loss), minLoss=Math.min(...points.map(p=>p.loss),data.final_loss), px=i=>30+i/(points.length-1||1)*520, py=v=>190-(v-minLoss)/(maxLoss-minLoss||1)*155;
+  const path=points.map((p,i)=>(i?"L":"M")+px(i)+","+py(p.loss)).join(" ");
+  return <div className="result-card"><div className="result-head"><h3>Training results</h3><span className="pill">{data.epochs.toLocaleString()} epochs</span></div><div className="attention-focus-grid"><div className="attention-focus-card"><small>INITIAL LOSS</small><h3>{data.initial_loss.toFixed(5)}</h3><p>Before training</p></div><div className="attention-focus-card"><small>FINAL LOSS</small><h3>{data.final_loss.toFixed(5)}</h3><p>After backpropagation</p></div><div className="attention-focus-card"><small>ACCURACY</small><h3>{(data.accuracy*100).toFixed(0)}%</h3><p>On four XOR examples</p></div></div><div className="matrix-section"><h3>Loss curve</h3><svg viewBox="0 0 580 220" role="img" aria-label="Training loss decreases over epochs" style={{width:"100%",maxWidth:700,display:"block"}}><line x1="30" y1="190" x2="550" y2="190" stroke="currentColor" opacity=".4"/><line x1="30" y1="20" x2="30" y2="190" stroke="currentColor" opacity=".4"/><path d={path} fill="none" stroke="#35b8e8" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round"/><text x="30" y="211" fill="currentColor" fontSize="10">Start</text><text x="550" y="211" textAnchor="end" fill="currentColor" fontSize="10">Epoch {data.epochs}</text></svg><p className="muted">Mean-squared error over training. Lower loss means predictions are closer to the target labels.</p></div><div className="table-scroll"><table><thead><tr><th>Input x₁</th><th>Input x₂</th><th>Target</th><th>Predicted probability</th><th>Class</th></tr></thead><tbody>{data.samples.map((row,i)=><tr key={i}><td>{row.inputs[0]}</td><td>{row.inputs[1]}</td><td>{row.target}</td><td>{row.probability.toFixed(4)}</td><td>{row.prediction}</td></tr>)}</tbody></table></div><div className="foundation-takeaway"><b>What the hidden layer learned</b><p>Each row below shows the four hidden-neuron activations for one XOR input. The network combines these intermediate features to produce its final output.</p><div className="table-scroll"><table><thead><tr><th>Input</th>{[1,2,3,4].map(n=><th key={n}>Neuron {n}</th>)}</tr></thead><tbody>{data.hidden_activations.map((row,i)=><tr key={i}><th>{data.samples[i].inputs.join(", ")}</th>{row.map((v,j)=><td key={j}>{v.toFixed(3)}</td>)}</tr>)}</tbody></table></div></div><p className="muted">{data.note}</p></div>;
 }
 
 function RegressionResult({data}) {
