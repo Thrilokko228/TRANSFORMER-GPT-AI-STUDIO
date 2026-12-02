@@ -44,7 +44,8 @@ const lessons = [
   ["causal-mask", "Causal masking", "Transformer Lab"],
   ["softmax", "Softmax and probabilities", "Mathematics Lab"],
   ["gpt", "GPT decoder-only architecture", "GPT Architecture"],
-  ["deep-learning-xor", "Train a neural network on XOR", "Deep Learning"],\n  ["embeddings-ppmi", "Build word embeddings from a corpus", "Embeddings Lab"]
+  ["deep-learning-xor", "Train a neural network on XOR", "Deep Learning"],
+  ["embeddings-ppmi", "Build word embeddings from a corpus", "Embeddings Lab"]
 ];
 
 async function api(path, options = {}) {
@@ -83,7 +84,12 @@ function App() {
   const [regressionResult, setRegressionResult] = useState(null);
   const [xorEpochs, setXorEpochs] = useState(3000);
   const [xorLearningRate, setXorLearningRate] = useState(0.8);
-  const [xorResult, setXorResult] = useState(null);\n  const [embeddingText, setEmbeddingText] = useState("cat likes milk cat likes fish dog likes milk dog likes fish kitten likes milk puppy likes fish");\n  const [embeddingWindow, setEmbeddingWindow] = useState(2);\n  const [embeddingDimension, setEmbeddingDimension] = useState(8);\n  const [embeddingFocus, setEmbeddingFocus] = useState("cat");\n  const [embeddingResult, setEmbeddingResult] = useState(null);
+  const [xorResult, setXorResult] = useState(null);
+  const [embeddingText, setEmbeddingText] = useState("cat likes milk cat likes fish dog likes milk dog likes fish kitten likes milk puppy likes fish");
+  const [embeddingWindow, setEmbeddingWindow] = useState(2);
+  const [embeddingDimension, setEmbeddingDimension] = useState(8);
+  const [embeddingFocus, setEmbeddingFocus] = useState("cat");
+  const [embeddingResult, setEmbeddingResult] = useState(null);
   const [messages, setMessages] = useState([]);
   const [message, setMessage] = useState("");
   const [level, setLevel] = useState("beginner");
@@ -131,7 +137,11 @@ function App() {
       setRegressionResult({ ...result, x, y });
     } catch (e) { setError(e.message || "Enter valid JSON arrays."); }
   }
-  async function runEmbeddings() {\n    try { setError(""); setEmbeddingResult(null); const result = await api("/api/embeddings/ppmi", { method: "POST", body: JSON.stringify({ text: embeddingText, window_size: Number(embeddingWindow), dimension: Number(embeddingDimension), focus_word: embeddingFocus }) }); setEmbeddingResult(result); await markLesson("embeddings-ppmi", true); }\n    catch (e) { setError(e.message); }\n  }\n  async function runXorTraining() {
+  async function runEmbeddings() {
+    try { setError(""); setEmbeddingResult(null); const result = await api("/api/embeddings/ppmi", { method: "POST", body: JSON.stringify({ text: embeddingText, window_size: Number(embeddingWindow), dimension: Number(embeddingDimension), focus_word: embeddingFocus }) }); setEmbeddingResult(result); await markLesson("embeddings-ppmi", true); }
+    catch (e) { setError(e.message); }
+  }
+  async function runXorTraining() {
     try { setError(""); setXorResult(null); const result = await api("/api/deep-learning/xor", { method: "POST", body: JSON.stringify({ epochs: Number(xorEpochs), learning_rate: Number(xorLearningRate) }) }); setXorResult(result); await markLesson("deep-learning-xor", true); }
     catch (e) { setError(e.message); }
   }
@@ -193,7 +203,8 @@ function App() {
           {error && <div className="error-banner" role="alert">{error}<button onClick={() => setError("")}>Dismiss</button></div>}
 
           {page === "AI Foundations" && <FoundationsCourse completedIds={completedIds} markLesson={markLesson}/>}
-          {page === "Deep Learning" && <DeepLearningLab epochs={xorEpochs} setEpochs={setXorEpochs} learningRate={xorLearningRate} setLearningRate={setXorLearningRate} result={xorResult} run={runXorTraining}/>}\n          {page === "Embeddings Lab" && <EmbeddingsLab corpus={embeddingText} setCorpus={setEmbeddingText} windowSize={embeddingWindow} setWindowSize={setEmbeddingWindow} dimension={embeddingDimension} setDimension={setEmbeddingDimension} focusWord={embeddingFocus} setFocusWord={setEmbeddingFocus} result={embeddingResult} run={runEmbeddings}/>}
+          {page === "Deep Learning" && <DeepLearningLab epochs={xorEpochs} setEpochs={setXorEpochs} learningRate={xorLearningRate} setLearningRate={setXorLearningRate} result={xorResult} run={runXorTraining}/>}
+          {page === "Embeddings Lab" && <EmbeddingsLab corpus={embeddingText} setCorpus={setEmbeddingText} windowSize={embeddingWindow} setWindowSize={setEmbeddingWindow} dimension={embeddingDimension} setDimension={setEmbeddingDimension} focusWord={embeddingFocus} setFocusWord={setEmbeddingFocus} result={embeddingResult} run={runEmbeddings}/>}
           {page === "Home" && <Home progressPercent={progressPercent} geminiReady={geminiReady} navigate={navigate} completed={completedIds.size}/>}
           {page === "Transformer Lab" && <section>
             <div className="page-heading"><div><span className="eyebrow">14-STAGE CONNECTED PIPELINE</span><h1>Transformer Lab</h1><p>Follow how input text moves through a Transformer. Select any stage to learn its role.</p></div><span className="pill">EDUCATIONAL MODEL</span></div>
@@ -350,7 +361,7 @@ function EmbeddingsLab({corpus,setCorpus,windowSize,setWindowSize,dimension,setD
 
 function EmbeddingsResult({data}) {
   const max=Math.max(1,...data.cooccurrence_matrix.flat());
-  return <div className="result-card"><div className="result-head"><h3>Corpus vocabulary</h3><span className="pill">{data.words.length} words · {data.dimension}D</span></div><div className="embedding-word-list">{data.words.map(word=><button key={word} className={word===data.focus_word?"embedding-word active":"embedding-word"} onClick={()=>{}}>{word}</button>)}</div><div className="attention-focus-grid"><div className="attention-focus-card"><small>METHOD</small><h3>PPMI + SVD</h3><p>Count-based vector construction</p></div><div className="attention-focus-card"><small>WINDOW</small><h3>{data.window_size}</h3><p>Context radius</p></div><div className="attention-focus-card"><small>DIMENSIONS</small><h3>{data.dimension}</h3><p>Vector length</p></div></div><div className="matrix-section"><h3>Co-occurrence matrix</h3><div className="table-scroll"><table><thead><tr><th>Word</th>{data.words.map(word=><th key={word}>{word}</th>)}</tr></thead><tbody>{data.cooccurrence_matrix.map((row,i)=><tr key={data.words[i]}><th>{data.words[i]}</th>{row.map((v,j)=><td key={j} style={{background:"rgba(42,174,221,"+(.06+.48*v/max)+")"}}>{v.toFixed(2)}</td>)}</tr>)}</tbody></table></div></div><div className="matrix-section"><h3>Nearest words to “{data.focus_word}”</h3>{data.nearest_neighbors.map((item,i)=><div className="attention-weight-row" key={item.word}><span className="attention-weight-token">{item.word}</span><div className="attention-weight-track"><i style={{width:Math.max(0,item.similarity)*100+"%"}}/></div><b>{item.similarity.toFixed(4)}</b></div>)}</div><div className="matrix-section"><h3>Learned vector values</h3><div className="table-scroll"><table><thead><tr><th>Word</th>{Array.from({length:data.dimension},(_,i)=><th key={i}>d{i+1}</th>)}</tr></thead><tbody>{data.embeddings.map((row,i)=><tr key={data.words[i]}><th>{data.words[i]}</th>{row.map((v,j)=><td key={j}>{v.toFixed(3)}</td>)}</tr>)}</tbody></table></div></div><p className="muted">{data.note}</p></div>;
+  return <div className="result-card"><div className="result-head"><h3>Corpus vocabulary</h3><span className="pill">{data.words.length} words · {data.dimension}D</span></div><div className="embedding-word-list">{data.words.map(word=><span key={word} className={word===data.focus_word?"embedding-word active":"embedding-word"}>{word}</span>)}</div><div className="attention-focus-grid"><div className="attention-focus-card"><small>METHOD</small><h3>PPMI + SVD</h3><p>Count-based vector construction</p></div><div className="attention-focus-card"><small>WINDOW</small><h3>{data.window_size}</h3><p>Context radius</p></div><div className="attention-focus-card"><small>DIMENSIONS</small><h3>{data.dimension}</h3><p>Vector length</p></div></div><div className="matrix-section"><h3>Co-occurrence matrix</h3><div className="table-scroll"><table><thead><tr><th>Word</th>{data.words.map(word=><th key={word}>{word}</th>)}</tr></thead><tbody>{data.cooccurrence_matrix.map((row,i)=><tr key={data.words[i]}><th>{data.words[i]}</th>{row.map((v,j)=><td key={j} style={{background:"rgba(42,174,221,"+(.06+.48*v/max)+")"}}>{v.toFixed(2)}</td>)}</tr>)}</tbody></table></div></div><div className="matrix-section"><h3>Nearest words to “{data.focus_word}”</h3>{data.nearest_neighbors.map((item,i)=><div className="attention-weight-row" key={item.word}><span className="attention-weight-token">{item.word}</span><div className="attention-weight-track"><i style={{width:Math.max(0,item.similarity)*100+"%"}}/></div><b>{item.similarity.toFixed(4)}</b></div>)}</div><div className="matrix-section"><h3>Learned vector values</h3><div className="table-scroll"><table><thead><tr><th>Word</th>{Array.from({length:data.dimension},(_,i)=><th key={i}>d{i+1}</th>)}</tr></thead><tbody>{data.embeddings.map((row,i)=><tr key={data.words[i]}><th>{data.words[i]}</th>{row.map((v,j)=><td key={j}>{v.toFixed(3)}</td>)}</tr>)}</tbody></table></div></div><p className="muted">{data.note}</p></div>;
 }
 
 function DeepLearningLab({epochs,setEpochs,learningRate,setLearningRate,result,run}) {
