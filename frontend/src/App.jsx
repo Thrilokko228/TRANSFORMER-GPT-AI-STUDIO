@@ -64,7 +64,9 @@ function App() {
   const [stage, setStage] = useState(0);
   const [maskLength, setMaskLength] = useState(5);
   const [mask, setMask] = useState(null);
-  const [positionLength, setPositionLength] = useState(6);\n  const [positionDimension, setPositionDimension] = useState(8);\n  const [positionResult, setPositionResult] = useState(null);
+  const [positionLength, setPositionLength] = useState(6);
+  const [positionDimension, setPositionDimension] = useState(8);
+  const [positionResult, setPositionResult] = useState(null);
   const [mathOperation, setMathOperation] = useState("softmax");
   const [mathValues, setMathValues] = useState("[2, 1, 0.1]");
   const [mathSecond, setMathSecond] = useState("[1, 2, 3]");
