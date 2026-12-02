@@ -524,9 +524,44 @@ function AgentResult({data}) {
 }
 
 function RAGLab({documents,setDocuments,query,setQuery,chunkSize,setChunkSize,topK,setTopK,result,run,semanticResult,runSemantic}) {
-  return <section><PageHeading eyebrow="RETRIEVAL AUGMENTED GENERATION · SEARCH STAGE" title="RAG Lab" desc="Compare transparent keyword retrieval with Gemini semantic embeddings and source-grounded answer generation."/><div className="panel lab-panel"><label className="embedding-corpus-label">Knowledge documents · separate paragraphs with new lines<textarea rows={8} value={documents} onChange={e=>setDocuments(e.target.value)}/></label><div className="rag-controls"><label>Question<input value={query} onChange={e=>setQuery(e.target.value)}/></label><label>Chunk size · words<input type="number" min="10" max="120" value={chunkSize} onChange={e=>setChunkSize(Math.max(10,Math.min(120,Number(e.target.value)||10)))}/></label><label>Top-k passages<input type="number" min="1" max="5" value={topK} onChange={e=>setTopK(Math.max(1,Math.min(5,Number(e.target.value)||1)))}/></label><button className="primary" onClick={run}>Retrieve with TF-IDF <Play size={14}/></button><button className="primary" onClick={runSemantic}>Answer with Gemini <Sparkles size={14}/></button></div>{result&&<RAGResult data={result}/>} {semanticResult&&<SemanticRAGResult data={semanticResult}/>}<div className="foundation-takeaway"><b>RAG pipeline</b><p>Documents → chunking → embeddings → cosine retrieval → cited context → Gemini answer. Compare this semantic path with the transparent TF-IDF baseline above.</p></div><p className="disclaimer">TF-IDF retrieval runs locally. Gemini semantic retrieval and answer generation require GEMINI_API_KEY on the backend and may use API quota. The generated answer must be checked against its cited passages.</p></div></section>;
+  const [vectorId, setVectorId] = useState("transformer-notes-1");
+  const [vectorText, setVectorText] = useState("Self-attention lets each token combine information from earlier tokens.");
+  const [vectorValues, setVectorValues] = useState("[0.12, 0.48, 0.31, 0.09]");
+  const [vectorQuery, setVectorQuery] = useState("[0.10, 0.50, 0.30, 0.08]");
+  const [vectorResult, setVectorResult] = useState(null);
+  const [vectorBusy, setVectorBusy] = useState(false);
+  async function storeVector() {
+    try {
+      setVectorBusy(true);
+      const data = await api("/api/vector-store/upsert", { method: "POST", body: JSON.stringify({
+        document_id: vectorId, text: vectorText, vector: JSON.parse(vectorValues), metadata: { source: "RAG Lab" }
+      })});
+      setVectorResult(data);
+    } catch (error) { setVectorResult({ error: error.message }); }
+    finally { setVectorBusy(false); }
+  }
+  async function searchVectors() {
+    try {
+      setVectorBusy(true);
+      const data = await api("/api/vector-store/search", { method: "POST", body: JSON.stringify({
+        vector: JSON.parse(vectorQuery), top_k: 5
+      })});
+      setVectorResult(data);
+    } catch (error) { setVectorResult({ error: error.message }); }
+    finally { setVectorBusy(false); }
+  }
+  async function deleteVector() {
+    try {
+      setVectorBusy(true);
+      const data = await api("/api/vector-store/delete", { method: "POST", body: JSON.stringify({ document_id: vectorId })});
+      setVectorResult(data);
+    } catch (error) { setVectorResult({ error: error.message }); }
+    finally { setVectorBusy(false); }
+  }
+  return <section><PageHeading eyebrow="RETRIEVAL AUGMENTED GENERATION · SEARCH STAGE" title="RAG Lab" desc="Compare transparent keyword retrieval with Gemini semantic embeddings and source-grounded answer generation."/><div className="panel lab-panel"><label className="embedding-corpus-label">Knowledge documents · separate paragraphs with new lines<textarea rows={8} value={documents} onChange={e=>setDocuments(e.target.value)}/></label><div className="rag-controls"><label>Question<input value={query} onChange={e=>setQuery(e.target.value)}/></label><label>Chunk size · words<input type="number" min="10" max="120" value={chunkSize} onChange={e=>setChunkSize(Math.max(10,Math.min(120,Number(e.target.value)||10)))}/></label><label>Top-k passages<input type="number" min="1" max="5" value={topK} onChange={e=>setTopK(Math.max(1,Math.min(5,Number(e.target.value)||1)))}/></label><button className="primary" onClick={run}>Retrieve with TF-IDF <Play size={14}/></button><button className="primary" onClick={runSemantic}>Answer with Gemini <Sparkles size={14}/></button></div>{result&&<RAGResult data={result}/>} {semanticResult&&<SemanticRAGResult data={semanticResult}/>}<div className="foundation-takeaway"><b>RAG pipeline</b><p>Documents → chunking → embeddings → cosine retrieval → cited context → Gemini answer. Compare this semantic path with the transparent TF-IDF baseline above.</p></div><p className="disclaimer">TF-IDF retrieval runs locally. Gemini semantic retrieval and answer generation require GEMINI_API_KEY on the backend and may use API quota. The generated answer must be checked against its cited passages.</p></div>
+    <div className="panel lab-panel"><PageHeading eyebrow="PERSISTENT EMBEDDING INDEX" title="Your Vector Store" desc="Save small embedding vectors to your account and retrieve the closest stored passages using cosine similarity."/><p className="disclaimer">Sign in first. This lightweight SQLite exact-search store is for learning and small collections. Enter vectors produced by an embedding model; this panel does not download one.</p><div className="rag-controls"><label>Document ID<input value={vectorId} maxLength={120} onChange={e=>setVectorId(e.target.value)}/></label><label>Document text<input value={vectorText} maxLength={12000} onChange={e=>setVectorText(e.target.value)}/></label><label>Embedding vector · JSON array<input value={vectorValues} onChange={e=>setVectorValues(e.target.value)}/></label><button className="primary" disabled={vectorBusy} onClick={storeVector}>Save / update vector</button><label>Search vector · JSON array<input value={vectorQuery} onChange={e=>setVectorQuery(e.target.value)}/></label><button className="primary" disabled={vectorBusy} onClick={searchVectors}>Search my vectors</button><button className="secondary" disabled={vectorBusy} onClick={deleteVector}>Delete this document</button></div>{vectorResult&&<pre className="rag-context">{JSON.stringify(vectorResult,null,2)}</pre>}</div>
+  </section>;
 }
-
 function SemanticRAGResult({data}) {
   return <div className="result-card semantic-rag-result"><div className="result-head"><h3>Grounded answer</h3><span className="pill">Gemini semantic RAG</span></div><div className="generated-text semantic-answer">{data.answer}</div><div className="result-head"><h3>Retrieved source passages</h3><span className="pill">{data.chunk_count} chunks indexed</span></div>{data.sources.map(item=><article className="rag-result-card" key={item.id}><div className="result-head"><b>{item.id} · Source {item.source}</b><span className="pill">Cosine {item.score.toFixed(4)}</span></div><p>{item.text}</p></article>)}<p className="muted">Citations in answer: {data.citation_ids.length ? data.citation_ids.join(", ") : "No source IDs detected."}</p>{data.unknown_citations.length>0&&<p className="disclaimer">Warning: the answer contains source IDs that were not among the retrieved passages: {data.unknown_citations.join(", ")}</p>}<p className="disclaimer">{data.note}</p></div>;
 }
