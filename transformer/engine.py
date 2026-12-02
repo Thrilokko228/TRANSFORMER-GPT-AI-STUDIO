@@ -293,6 +293,8 @@ def generate_bigram_text(corpus: str, prompt: str, max_tokens: int = 20, tempera
     prompt_tokens = tokenize(prompt)
     if len(training_tokens) < 8:
         raise ValueError("Training corpus must contain at least eight tokens.")
+    if not prompt_tokens:
+        raise ValueError("Prompt must contain at least one recognizable token.")
     vocabulary = list(dict.fromkeys(training_tokens))
     if len(vocabulary) < 3 or len(vocabulary) > 100:
         raise ValueError("Corpus must contain between 3 and 100 unique tokens.")
