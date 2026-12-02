@@ -11,7 +11,7 @@
 - Transformer processing pipeline, regex and corpus-trained byte-level BPE tokenizers, attention demonstration, causal masking and sinusoidal positions.
 - Encoder-only, decoder-only and encoder-decoder architecture visualizer.
 - PPMI + SVD embeddings from a supplied corpus.
-- Word-level bigram baseline plus a trainable one-block character-level Transformer language model with learned embeddings, causal self-attention, backpropagation and autoregressive generation.
+- Word-level bigram baseline plus a trainable one-block character-level Transformer language model with learned embeddings, causal self-attention, backpropagation and autoregressive generation.\n- DDPM-style forward diffusion noising visualizer with configurable beta schedule and reproducible timestep inspection (no learned reverse denoiser).
 - TF-IDF RAG baseline plus Gemini semantic embeddings, cosine retrieval and source-grounded Gemini answer generation.
 - Authenticated, per-user persistent SQLite vector store with exact cosine search, upsert and delete APIs.
 - Labelled RAG retrieval evaluation using Precision@k, Recall@k, Mean Reciprocal Rank and Hit Rate.
@@ -33,7 +33,7 @@ These are future capabilities, not hidden or implied features:
 6. Automated RAG factuality and citation precision/recall evaluation. Retrieval ranking metrics are now available for a single labelled query; aggregate benchmark datasets and automated evaluation remain future work.
 7. A more capable autonomous LLM agent with durable task memory, multi-step planning, carefully reviewed external integrations and human approval. The current Gemini tool agent is bounded to three local tools and three rounds.
 8. Isolated Python execution with process, memory, time, filesystem and network restrictions.
-9. Numerical training labs for GANs and diffusion. A compact four-feature autoencoder now trains on a synthetic correlated dataset; larger denoising and image autoencoders remain future work. A tiny CNN, vanilla RNN, LSTM and GRU now train on synthetic teaching tasks; general image datasets, deeper CNNs and larger sequence datasets remain future work.
+9. Numerical training labs for GANs and learned reverse diffusion; the forward diffusion process is visualized, but no denoiser is trained. A compact four-feature autoencoder now trains on a synthetic correlated dataset; larger denoising and image autoencoders remain future work. A tiny CNN, vanilla RNN, LSTM and GRU now train on synthetic teaching tasks; general image datasets, deeper CNNs and larger sequence datasets remain future work.
 10. Managed production database, public deployment automation, monitoring, distributed rate limiting, abuse protection, backup/restore drills and full authorization review for all private resources. Docker Compose self-hosting and a basic in-process limiter are implemented, but they are not a substitute for these production controls.
 
 ## Quality gates
