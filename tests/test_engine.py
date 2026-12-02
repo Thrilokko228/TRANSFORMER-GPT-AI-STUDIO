@@ -56,7 +56,7 @@ class TransformerEngineTests(unittest.TestCase):
     def test_agent_auto_selects_text_inspector(self):
         result = run_safe_agent("Inspect this sentence", "auto", text="AI learns from data. AI can generalize.")
         self.assertEqual(result["selected_tool"], "text_inspector")
-        self.assertEqual(result["tool_result"]["word_count"], 8)
+        self.assertEqual(result["tool_result"]["word_count"], 7)
 
     def test_rag_retrieval_ranks_relevant_document(self):
         docs = "Cats are small pets that purr and sleep on warm blankets.\nCars have engines, wheels and brakes for road travel."
