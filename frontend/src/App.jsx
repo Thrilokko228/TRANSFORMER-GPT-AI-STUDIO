@@ -71,7 +71,10 @@ function App() {
   const [mathOperation, setMathOperation] = useState("softmax");
   const [mathValues, setMathValues] = useState("[2, 1, 0.1]");
   const [mathSecond, setMathSecond] = useState("[1, 2, 3]");
-  const [mathResult, setMathResult] = useState(null);\n  const [regressionX, setRegressionX] = useState("[1, 2, 3, 4, 5]");\n  const [regressionY, setRegressionY] = useState("[2, 4, 5, 4, 5]");\n  const [regressionResult, setRegressionResult] = useState(null);
+  const [mathResult, setMathResult] = useState(null);
+  const [regressionX, setRegressionX] = useState("[1, 2, 3, 4, 5]");
+  const [regressionY, setRegressionY] = useState("[2, 4, 5, 4, 5]");
+  const [regressionResult, setRegressionResult] = useState(null);
   const [messages, setMessages] = useState([]);
   const [message, setMessage] = useState("");
   const [level, setLevel] = useState("beginner");
