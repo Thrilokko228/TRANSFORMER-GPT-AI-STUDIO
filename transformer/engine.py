@@ -436,7 +436,11 @@ def _safe_numeric_expression(expression: str) -> float:
                 value = left % right
             else:
                 if abs(right) > 8: raise ValueError("Exponent magnitude must not exceed 8.")
-                value = left ** right
+                if abs(left) > 1e12: raise ValueError("Power base is outside the supported numeric range.")
+                try:
+                    value = left ** right
+                except OverflowError as exc:
+                    raise ValueError("Power result is outside the supported numeric range.") from exc
         else:
             raise ValueError("Only numbers, parentheses and +, -, *, /, %, ** operators are allowed.")
         if not np.isfinite(value) or abs(value) > 1e12:
