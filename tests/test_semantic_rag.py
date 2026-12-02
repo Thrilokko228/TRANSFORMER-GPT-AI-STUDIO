@@ -43,7 +43,7 @@ class SemanticRagTests(unittest.TestCase):
         )
         with patch("google.genai.Client", return_value=client):
             result = answer_with_semantic_rag(
-                "First document has enough words to form a chunk for testing.\\n"
+                "First document has enough words to form a chunk for testing.\n"
                 "Second document has other content and enough words to form a chunk.",
                 "What does the first document say?", chunk_size=10, top_k=2,
                 api_key="test-key", generation_model="test-model"
