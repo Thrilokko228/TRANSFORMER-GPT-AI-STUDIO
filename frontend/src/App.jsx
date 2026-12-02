@@ -99,9 +99,9 @@ function App() {
   const [generationTopK, setGenerationTopK] = useState(5);
   const [generationTopP, setGenerationTopP] = useState(0.9);
   const [generationResult, setGenerationResult] = useState(null);
-  const [ragDocuments, setRagDocuments] = useState("Transformers use self-attention to build contextual token representations. Query, key and value matrices are computed from input representations.
+  const [ragDocuments, setRagDocuments] = useState(`Transformers use self-attention to build contextual token representations. Query, key and value matrices are computed from input representations.
 Retrieval augmented generation combines a retriever with a language model. The retriever searches a knowledge collection and returns relevant text chunks.
-A RAG pipeline commonly splits documents into chunks, creates embeddings, retrieves relevant passages, and supplies them as context to a generator.");
+A RAG pipeline commonly splits documents into chunks, creates embeddings, retrieves relevant passages, and supplies them as context to a generator.`);
   const [ragQuery, setRagQuery] = useState("How does retrieval augmented generation work?");
   const [ragChunkSize, setRagChunkSize] = useState(40);
   const [ragTopK, setRagTopK] = useState(3);
