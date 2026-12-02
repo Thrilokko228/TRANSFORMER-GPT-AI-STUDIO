@@ -9,7 +9,7 @@ An interactive AI and machine-learning learning workspace built with React, Vite
 - **Python Lab:** six curated beginner examples with explanations and expected output. It does not execute arbitrary submitted code.
 - **Mathematics Lab:** softmax, dot product, cosine similarity, transpose and matrix multiplication.
 - **Machine Learning:** least-squares linear regression, two-feature logistic classification with a decision-boundary plot, and k-means clustering with scatter plots, centroids and inertia.
-- **Deep Learning:** a NumPy 2-4-1 sigmoid network trained on XOR with backpropagation, plus conceptual ANN, CNN, RNN, LSTM, GRU, autoencoder, GAN and diffusion architecture explorers.
+- **Deep Learning:** a NumPy 2-4-1 sigmoid MLP trained on XOR and a tiny CNN trained on synthetic 4×4 horizontal-vs-vertical image patterns, plus conceptual ANN, RNN, LSTM, GRU, autoencoder, GAN and diffusion architecture explorers.
 - **Transformer Lab:** a 14-stage processing pipeline, regex tokenizer, corpus-trained byte-level BPE tokenizer with merge trace and UTF-8 round-trip check, scaled dot-product attention, causal mask and sinusoidal positional encoding.
 - **Architecture Visualizer:** encoder-only, decoder-only and encoder-decoder model flows.
 - **Embeddings Lab:** corpus-based co-occurrence vectors using PPMI and truncated SVD, with cosine-similarity neighbours.
@@ -104,6 +104,7 @@ The frontend uses relative `/api` requests. In production, configure a same-orig
 | POST | `/api/ml/logistic-regression` | Two-feature binary classification |
 | POST | `/api/ml/kmeans` | K-means clustering |
 | POST | `/api/deep-learning/xor` | Train the XOR MLP |
+| POST | `/api/deep-learning/cnn` | Train a tiny 4×4 convolutional classifier |
 | POST | `/api/embeddings/ppmi` | PPMI + SVD word vectors |
 | POST | `/api/generative/bigram` | Bigram text sampling |
 | POST | `/api/rag/retrieve` | Local TF-IDF passage retrieval |\n| POST | `/api/rag/evaluate` | Evaluate source-level retrieval precision, recall, MRR and hit rate |

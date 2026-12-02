@@ -18,6 +18,7 @@ from transformer.bpe import train_byte_bpe
 from transformer.tiny_gpt import train_tiny_gpt
 from transformer.vector_store import upsert_document, search_documents, delete_document
 from transformer.rag_evaluation import evaluate_retrieval
+from transformer.cnn_lab import train_tiny_cnn
 
 from transformer.engine import (
     tokenize_text, build_attention_demo, math_calculation,
@@ -217,6 +218,13 @@ class XorTrainingRequest(BaseModel):
     epochs: int = Field(default=3000, ge=100, le=10000)
     learning_rate: float = Field(default=0.8, ge=0.01, le=5.0)
 
+class CNNTrainingRequest(BaseModel):
+    images: list[list[list[float]]] = Field(min_length=4, max_length=128)
+    labels: list[int] = Field(min_length=4, max_length=128)
+    epochs: int = Field(default=1200, ge=100, le=3000)
+    learning_rate: float = Field(default=0.08, ge=0.001, le=0.5)
+    seed: int = Field(default=42, ge=0, le=1000000)
+
 
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=8000)
@@ -342,6 +350,16 @@ def linear_regression(request: RegressionRequest):
 def train_xor(request: XorTrainingRequest):
     try:
         return train_xor_network(request.epochs, request.learning_rate)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.post("/api/deep-learning/cnn")
+def train_cnn(request: CNNTrainingRequest):
+    try:
+        return train_tiny_cnn(
+            request.images, request.labels, request.epochs, request.learning_rate, request.seed
+        )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
