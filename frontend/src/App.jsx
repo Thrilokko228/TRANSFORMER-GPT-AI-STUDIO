@@ -43,7 +43,8 @@ const lessons = [
   ["attention", "Scaled dot-product attention", "Transformer Lab"],
   ["causal-mask", "Causal masking", "Transformer Lab"],
   ["softmax", "Softmax and probabilities", "Mathematics Lab"],
-  ["gpt", "GPT decoder-only architecture", "GPT Architecture"],\n  ["deep-learning-xor", "Train a neural network on XOR", "Deep Learning"]
+  ["gpt", "GPT decoder-only architecture", "GPT Architecture"],
+  ["deep-learning-xor", "Train a neural network on XOR", "Deep Learning"]
 ];
 
 async function api(path, options = {}) {
@@ -79,7 +80,10 @@ function App() {
   const [mathResult, setMathResult] = useState(null);
   const [regressionX, setRegressionX] = useState("[1, 2, 3, 4, 5]");
   const [regressionY, setRegressionY] = useState("[2, 4, 5, 4, 5]");
-  const [regressionResult, setRegressionResult] = useState(null);\n  const [xorEpochs, setXorEpochs] = useState(3000);\n  const [xorLearningRate, setXorLearningRate] = useState(0.8);\n  const [xorResult, setXorResult] = useState(null);
+  const [regressionResult, setRegressionResult] = useState(null);
+  const [xorEpochs, setXorEpochs] = useState(3000);
+  const [xorLearningRate, setXorLearningRate] = useState(0.8);
+  const [xorResult, setXorResult] = useState(null);
   const [messages, setMessages] = useState([]);
   const [message, setMessage] = useState("");
   const [level, setLevel] = useState("beginner");
@@ -127,7 +131,11 @@ function App() {
       setRegressionResult({ ...result, x, y });
     } catch (e) { setError(e.message || "Enter valid JSON arrays."); }
   }
-  async function runXorTraining() {\n    try { setError(""); setXorResult(null); const result = await api("/api/deep-learning/xor", { method: "POST", body: JSON.stringify({ epochs: Number(xorEpochs), learning_rate: Number(xorLearningRate) }) }); setXorResult(result); await markLesson("deep-learning-xor", true); }\n    catch (e) { setError(e.message); }\n  }\n  async function runMask() {
+  async function runXorTraining() {
+    try { setError(""); setXorResult(null); const result = await api("/api/deep-learning/xor", { method: "POST", body: JSON.stringify({ epochs: Number(xorEpochs), learning_rate: Number(xorLearningRate) }) }); setXorResult(result); await markLesson("deep-learning-xor", true); }
+    catch (e) { setError(e.message); }
+  }
+  async function runMask() {
     try { setError(""); setMask(await api("/api/causal-mask", { method: "POST", body: JSON.stringify({ sequence_length: Number(maskLength) }) })); }
     catch (e) { setError(e.message); }
   }
@@ -184,7 +192,8 @@ function App() {
         <div className="page-content">
           {error && <div className="error-banner" role="alert">{error}<button onClick={() => setError("")}>Dismiss</button></div>}
 
-          {page === "AI Foundations" && <FoundationsCourse completedIds={completedIds} markLesson={markLesson}/>}\n          {page === "Deep Learning" && <DeepLearningLab epochs={xorEpochs} setEpochs={setXorEpochs} learningRate={xorLearningRate} setLearningRate={setXorLearningRate} result={xorResult} run={runXorTraining}/>}
+          {page === "AI Foundations" && <FoundationsCourse completedIds={completedIds} markLesson={markLesson}/>}
+          {page === "Deep Learning" && <DeepLearningLab epochs={xorEpochs} setEpochs={setXorEpochs} learningRate={xorLearningRate} setLearningRate={setXorLearningRate} result={xorResult} run={runXorTraining}/>}
           {page === "Home" && <Home progressPercent={progressPercent} geminiReady={geminiReady} navigate={navigate} completed={completedIds.size}/>}
           {page === "Transformer Lab" && <section>
             <div className="page-heading"><div><span className="eyebrow">14-STAGE CONNECTED PIPELINE</span><h1>Transformer Lab</h1><p>Follow how input text moves through a Transformer. Select any stage to learn its role.</p></div><span className="pill">EDUCATIONAL MODEL</span></div>
