@@ -25,7 +25,7 @@ const stages = [
 const nav = [
   ["Home", Activity], ["AI Foundations", BookOpen], ["Mathematics Lab", Calculator],
   ["Python Lab", Code2], ["Artificial Intelligence", BrainCircuit],
-  ["Machine Learning", Gauge], ["Deep Learning", Layers3], ["Generative AI", Sparkles],
+  ["Machine Learning", Gauge], ["Deep Learning", Layers3], ["Generative AI", Sparkles], ["Diffusion Lab", Waves],
   ["Transformer Lab", Network], ["Tokenizer Lab", ScanText], ["Attention Visualizer", Activity], ["Causal Mask Lab", Grid3X3], ["Positional Encoding Lab", Waves], ["GPT Architecture", BrainCircuit], ["Architecture Visualizer", Network],
   ["Embeddings Lab", ScanText], ["RAG Lab", Database], ["AI Agents Lab", Bot],
   ["AI Tutor", MessageSquare], ["Quizzes and Assessments", GraduationCap],
@@ -49,6 +49,7 @@ const lessons = [
   ["deep-learning-rnn", "Train a recurrent neural network", "Deep Learning"],
   ["deep-learning-lstm", "Train a long short-term memory network", "Deep Learning"],
   ["deep-learning-gru", "Train a gated recurrent unit network", "Deep Learning"],
+  ["diffusion-forward", "Explore the diffusion forward noising process", "Generative AI"],
   ["deep-learning-autoencoder", "Train an autoencoder", "Deep Learning"],
   ["embeddings-ppmi", "Build word embeddings from a corpus", "Embeddings Lab"],
   ["generative-decoding", "Autoregressive generation and sampling", "Generative AI"],
@@ -337,6 +338,7 @@ A RAG pipeline commonly splits documents into chunks, creates embeddings, retrie
           {page === "Deep Learning" && <DeepLearningLab epochs={xorEpochs} setEpochs={setXorEpochs} learningRate={xorLearningRate} setLearningRate={setXorLearningRate} result={xorResult} run={runXorTraining} markLesson={markLesson}/>}
           {page === "AI Agents Lab" && <AgentLab task={agentTask} setTask={setAgentTask} tool={agentTool} setTool={setAgentTool} expression={agentExpression} setExpression={setAgentExpression} text={agentText} setText={setAgentText} documents={agentDocuments} setDocuments={setAgentDocuments} query={agentQuery} setQuery={setAgentQuery} result={agentResult} run={runAgent}/>}
           {page === "RAG Lab" && <RAGLab documents={ragDocuments} setDocuments={setRagDocuments} query={ragQuery} setQuery={setRagQuery} chunkSize={ragChunkSize} setChunkSize={setRagChunkSize} topK={ragTopK} setTopK={setRagTopK} result={ragResult} run={runRag} semanticResult={semanticRagResult} runSemantic={runSemanticRag}/>}
+          {page === "Diffusion Lab" && <DiffusionLab markLesson={markLesson}/>}
           {page === "Generative AI" && <GenerativeAILab corpus={generationCorpus} setCorpus={setGenerationCorpus} prompt={generationPrompt} setPrompt={setGenerationPrompt} maxTokens={generationTokens} setMaxTokens={setGenerationTokens} temperature={generationTemperature} setTemperature={setGenerationTemperature} topK={generationTopK} setTopK={setGenerationTopK} topP={generationTopP} setTopP={setGenerationTopP} result={generationResult} run={runGeneration} tinySteps={tinyGptSteps} setTinySteps={setTinyGptSteps} tinyResult={tinyGptResult} runTinyGPT={runTinyGPT}/>}
           {page === "Embeddings Lab" && <EmbeddingsLab corpus={embeddingText} setCorpus={setEmbeddingText} windowSize={embeddingWindow} setWindowSize={setEmbeddingWindow} dimension={embeddingDimension} setDimension={setEmbeddingDimension} focusWord={embeddingFocus} setFocusWord={setEmbeddingFocus} result={embeddingResult} run={runEmbeddings}/>}
           {page === "Home" && <Home progressPercent={progressPercent} geminiReady={geminiReady} navigate={navigate} completed={completedIds.size}/>}
@@ -631,6 +633,33 @@ function TinyGPTResult({data}) {
 
 function GenerationResult({data}) {
   return <div className="result-card"><span className="eyebrow">GENERATED OUTPUT</span><div className="generated-text">{data.generated_text}</div><div className="attention-focus-grid"><div className="attention-focus-card"><small>VOCABULARY</small><h3>{data.vocabulary_size}</h3><p>Unique training tokens</p></div><div className="attention-focus-card"><small>TEMPERATURE</small><h3>{data.settings.temperature.toFixed(2)}</h3><p>Sampling randomness</p></div><div className="attention-focus-card"><small>GENERATED</small><h3>{data.settings.max_tokens}</h3><p>New tokens sampled</p></div></div><h3>Step-by-step token sampling</h3><div className="generation-steps">{data.steps.map(step=><article key={step.step} className="generation-step"><div><small>STEP {step.step} · CONTEXT: {step.context}</small><b>Selected: {step.chosen}</b></div><div className="generation-candidates">{step.candidates.map(candidate=><span key={candidate.token}>{candidate.token} <b>{(candidate.probability*100).toFixed(1)}%</b></span>)}</div></article>)}</div><p className="muted">{data.note}</p></div>;
+}
+
+
+function DiffusionLab({markLesson}) {
+  const [samples,setSamples]=useState("[0.1, 0.3, 0.8, -0.4, 0.6, -0.1, 0.2, 0.9]");
+  const [timesteps,setTimesteps]=useState(12);
+  const [betaStart,setBetaStart]=useState(0.0001);
+  const [betaEnd,setBetaEnd]=useState(0.02);
+  const [result,setResult]=useState(null);
+  const [selected,setSelected]=useState(1);
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState("");
+  async function run(){
+    setBusy(true);setError("");setResult(null);
+    try{
+      const values=JSON.parse(samples);
+      if(!Array.isArray(values))throw new Error("Enter the original samples as a JSON number array.");
+      const data=await api("/api/generative/diffusion-forward",{method:"POST",body:JSON.stringify({
+        samples:values,timesteps:Number(timesteps),beta_start:Number(betaStart),beta_end:Number(betaEnd),seed:42
+      })});
+      setResult(data);setSelected(1);
+      await markLesson("diffusion-forward",true);
+    }catch(e){setError(e.message||"Enter valid sample values.");}
+    finally{setBusy(false);}
+  }
+  const step=result?.trajectory?.[Math.max(0,Math.min((result?.timesteps||1)-1,selected-1))];
+  return <section><PageHeading eyebrow="GENERATIVE MODELS · DDPM FORWARD PROCESS" title="Diffusion Lab" desc="Watch a clean signal gradually become noisy as the diffusion timestep increases. Adjust the noise schedule and inspect each step."/><div className="panel lab-panel"><label className="embedding-corpus-label">Original 1D sample values · JSON array<textarea rows={3} value={samples} onChange={e=>{setSamples(e.target.value);setResult(null);}}/></label><div className="generation-controls"><label>Timesteps<input type="number" min="2" max="50" value={timesteps} onChange={e=>setTimesteps(Math.max(2,Math.min(50,Number(e.target.value)||2)))}/></label><label>Beta start<input type="number" min="0.00001" max="0.5" step="0.0001" value={betaStart} onChange={e=>setBetaStart(Number(e.target.value))}/></label><label>Beta end<input type="number" min="0.0001" max="0.9" step="0.001" value={betaEnd} onChange={e=>setBetaEnd(Number(e.target.value))}/></label><button className="primary" disabled={busy} onClick={run}>{busy?"Creating trajectory...":"Run forward diffusion"} <Play size={14}/></button></div>{error&&<div className="error-banner" role="alert">{error}</div>}{result&&<div className="result-card"><div className="result-head"><h3>Noise trajectory</h3><span className="pill">{result.timesteps} timesteps</span></div><label className="diffusion-step-control">Inspect timestep {selected} / {result.timesteps}<input type="range" min="1" max={result.timesteps} step="1" value={selected} onChange={e=>setSelected(Number(e.target.value))}/></label><div className="attention-focus-grid"><div className="attention-focus-card"><small>SIGNAL SCALE √ᾱₜ</small><h3>{step.signal_scale.toFixed(4)}</h3><p>How much of the original signal remains</p></div><div className="attention-focus-card"><small>NOISE SCALE √(1−ᾱₜ)</small><h3>{step.noise_scale.toFixed(4)}</h3><p>How much Gaussian noise is mixed in</p></div><div className="attention-focus-card"><small>BETA βₜ</small><h3>{step.beta.toFixed(5)}</h3><p>Noise added at this step</p></div></div><h3>Original vs noisy values</h3><div className="table-scroll"><table><thead><tr><th>Index</th><th>Original x₀</th><th>Noisy xₜ</th><th>Difference</th></tr></thead><tbody>{result.original.map((value,i)=><tr key={i}><td>{i}</td><td>{value.toFixed(4)}</td><td>{step.values[i].toFixed(4)}</td><td>{(step.values[i]-value).toFixed(4)}</td></tr>)}</tbody></table></div><p className="muted">xₜ = √ᾱₜ x₀ + √(1−ᾱₜ) ε, where ε is Gaussian noise. A fixed seed makes this demonstration reproducible.</p><p className="disclaimer">{result.note}</p></div>}<div className="foundation-takeaway"><b>Important boundary</b><p>This lab demonstrates the forward diffusion equation only. It does not train a neural denoiser or generate images. Learned reverse diffusion is a separate, more demanding model-training task.</p></div></div></section>;
 }
 
 function EmbeddingsLab({corpus,setCorpus,windowSize,setWindowSize,dimension,setDimension,focusWord,setFocusWord,result,run}) {
