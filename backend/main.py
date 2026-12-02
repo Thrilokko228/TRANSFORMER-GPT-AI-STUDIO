@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 
 from transformer.engine import (
     tokenize_text, build_attention_demo, math_calculation,
-    causal_mask, sinusoidal_positions, fit_linear_regression,
+    causal_mask, sinusoidal_positions, fit_linear_regression, train_xor_network,
 )
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -67,6 +67,11 @@ class PositionRequest(BaseModel):
 class RegressionRequest(BaseModel):
     x: list[float] = Field(min_length=2, max_length=100)
     y: list[float] = Field(min_length=2, max_length=100)
+
+
+class XorTrainingRequest(BaseModel):
+    epochs: int = Field(default=3000, ge=100, le=10000)
+    learning_rate: float = Field(default=0.8, ge=0.01, le=5.0)
 
 
 class ChatRequest(BaseModel):
@@ -145,6 +150,14 @@ def linear_regression(request: RegressionRequest):
     try:
         return fit_linear_regression(request.x, request.y)
     except (ValueError, TypeError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.post("/api/deep-learning/xor")
+def train_xor(request: XorTrainingRequest):
+    try:
+        return train_xor_network(request.epochs, request.learning_rate)
+    except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
