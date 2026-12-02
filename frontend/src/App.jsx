@@ -49,7 +49,8 @@ const lessons = [
   ["generative-decoding", "Autoregressive generation and sampling", "Generative AI"],
   ["rag-retrieval", "Retrieve relevant context for RAG", "RAG Lab"],
   ["agents-tool-calling", "Plan, call and verify a tool", "AI Agents Lab"],
-  ["python-foundations", "Python fundamentals and data structures", "Python Lab"],\n  ["ml-kmeans", "Explore K-means clustering", "Machine Learning"]
+  ["python-foundations", "Python fundamentals and data structures", "Python Lab"],
+  ["ml-kmeans", "Explore K-means clustering", "Machine Learning"]
 ];
 
 async function api(path, options = {}) {
@@ -157,7 +158,11 @@ A RAG pipeline commonly splits documents into chunks, creates embeddings, retrie
       setMathResult(d);
     } catch (e) { setError(e.message || "Enter valid JSON arrays."); }
   }
-  async function runKMeans() {\n    try { setError(""); setClusterResult(null); const points = JSON.parse(clusterPoints); if (!Array.isArray(points)) throw new Error("Enter points as a JSON array of [x, y] pairs."); const result = await api("/api/ml/kmeans", { method: "POST", body: JSON.stringify({ points, k: Number(clusterK), max_iterations: Number(clusterIterations) }) }); setClusterResult(result); await markLesson("ml-kmeans", true); }\n    catch (e) { setError(e.message || "Enter valid point coordinates."); }\n  }\n  async function runRegression() {
+  async function runKMeans() {
+    try { setError(""); setClusterResult(null); const points = JSON.parse(clusterPoints); if (!Array.isArray(points)) throw new Error("Enter points as a JSON array of [x, y] pairs."); const result = await api("/api/ml/kmeans", { method: "POST", body: JSON.stringify({ points, k: Number(clusterK), max_iterations: Number(clusterIterations) }) }); setClusterResult(result); await markLesson("ml-kmeans", true); }
+    catch (e) { setError(e.message || "Enter valid point coordinates."); }
+  }
+  async function runRegression() {
     try {
       setError(""); setRegressionResult(null);
       const x = JSON.parse(regressionX), y = JSON.parse(regressionY);
