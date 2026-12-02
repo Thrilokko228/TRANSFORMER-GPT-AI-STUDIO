@@ -124,6 +124,7 @@ A RAG pipeline commonly splits documents into chunks, creates embeddings, retrie
   const [ragChunkSize, setRagChunkSize] = useState(40);
   const [ragTopK, setRagTopK] = useState(3);
   const [ragResult, setRagResult] = useState(null);
+  const [semanticRagResult, setSemanticRagResult] = useState(null);
   const [agentTask, setAgentTask] = useState("Calculate 25 * 4 + 10 and verify the result.");
   const [agentTool, setAgentTool] = useState("auto");
   const [agentExpression, setAgentExpression] = useState("25 * 4 + 10");
@@ -199,6 +200,16 @@ A RAG pipeline commonly splits documents into chunks, creates embeddings, retrie
   async function runRag() {
     try { setError(""); setRagResult(null); const result = await api("/api/rag/retrieve", { method: "POST", body: JSON.stringify({ documents: ragDocuments, query: ragQuery, chunk_size: Number(ragChunkSize), top_k: Number(ragTopK) }) }); setRagResult(result); await markLesson("rag-retrieval", true); }
     catch (e) { setError(e.message); }
+  }
+  async function runSemanticRag() {
+    try {
+      setError(""); setSemanticRagResult(null);
+      const result = await api("/api/rag/semantic", {
+        method: "POST",
+        body: JSON.stringify({ documents: ragDocuments, query: ragQuery, chunk_size: Number(ragChunkSize), top_k: Number(ragTopK) })
+      });
+      setSemanticRagResult(result); await markLesson("rag-semantic-answer", true);
+    } catch (e) { setError(e.message); }
   }
   async function runGeneration() {
     try { setError(""); setGenerationResult(null); const result = await api("/api/generative/bigram", { method: "POST", body: JSON.stringify({ corpus: generationCorpus, prompt: generationPrompt, max_tokens: Number(generationTokens), temperature: Number(generationTemperature), top_k: Number(generationTopK), top_p: Number(generationTopP), seed: 42 }) }); setGenerationResult(result); await markLesson("generative-decoding", true); }
@@ -290,7 +301,7 @@ A RAG pipeline commonly splits documents into chunks, creates embeddings, retrie
           {page === "Artificial Intelligence" && <AIConceptsCourse completedIds={completedIds} markLesson={markLesson}/>}
           {page === "Deep Learning" && <DeepLearningLab epochs={xorEpochs} setEpochs={setXorEpochs} learningRate={xorLearningRate} setLearningRate={setXorLearningRate} result={xorResult} run={runXorTraining}/>}
           {page === "AI Agents Lab" && <AgentLab task={agentTask} setTask={setAgentTask} tool={agentTool} setTool={setAgentTool} expression={agentExpression} setExpression={setAgentExpression} text={agentText} setText={setAgentText} documents={agentDocuments} setDocuments={setAgentDocuments} query={agentQuery} setQuery={setAgentQuery} result={agentResult} run={runAgent}/>}
-          {page === "RAG Lab" && <RAGLab documents={ragDocuments} setDocuments={setRagDocuments} query={ragQuery} setQuery={setRagQuery} chunkSize={ragChunkSize} setChunkSize={setRagChunkSize} topK={ragTopK} setTopK={setRagTopK} result={ragResult} run={runRag}/>}
+          {page === "RAG Lab" && <RAGLab documents={ragDocuments} setDocuments={setRagDocuments} query={ragQuery} setQuery={setRagQuery} chunkSize={ragChunkSize} setChunkSize={setRagChunkSize} topK={ragTopK} setTopK={setRagTopK} result={ragResult} run={runRag} semanticResult={semanticRagResult} runSemantic={runSemanticRag}/>}
           {page === "Generative AI" && <GenerativeAILab corpus={generationCorpus} setCorpus={setGenerationCorpus} prompt={generationPrompt} setPrompt={setGenerationPrompt} maxTokens={generationTokens} setMaxTokens={setGenerationTokens} temperature={generationTemperature} setTemperature={setGenerationTemperature} topK={generationTopK} setTopK={setGenerationTopK} topP={generationTopP} setTopP={setGenerationTopP} result={generationResult} run={runGeneration}/>}
           {page === "Embeddings Lab" && <EmbeddingsLab corpus={embeddingText} setCorpus={setEmbeddingText} windowSize={embeddingWindow} setWindowSize={setEmbeddingWindow} dimension={embeddingDimension} setDimension={setEmbeddingDimension} focusWord={embeddingFocus} setFocusWord={setEmbeddingFocus} result={embeddingResult} run={runEmbeddings}/>}
           {page === "Home" && <Home progressPercent={progressPercent} geminiReady={geminiReady} navigate={navigate} completed={completedIds.size}/>}
@@ -483,8 +494,12 @@ function AgentResult({data}) {
   return <div className="result-card"><div className="result-head"><h3>Agent execution trace</h3><span className="pill">{data.selected_tool.replaceAll("_"," ")}</span></div><div className="agent-timeline">{data.steps.map((step,i)=><article className="agent-step" key={i}><span>{String(i+1).padStart(2,"0")}</span><div><b>{step.stage}</b><p>{step.detail}</p></div></article>)}</div><div className="generated-text">{data.final_response}</div><h3>Tool result</h3><pre className="rag-context">{JSON.stringify(data.tool_result,null,2)}</pre><p className="muted">{data.safety_note}</p></div>;
 }
 
-function RAGLab({documents,setDocuments,query,setQuery,chunkSize,setChunkSize,topK,setTopK,result,run}) {
-  return <section><PageHeading eyebrow="RETRIEVAL AUGMENTED GENERATION · SEARCH STAGE" title="RAG Lab" desc="Add a small knowledge collection, ask a question, and inspect which text chunks a retrieval system selects as context."/><div className="panel lab-panel"><label className="embedding-corpus-label">Knowledge documents · separate paragraphs with new lines<textarea rows={8} value={documents} onChange={e=>setDocuments(e.target.value)}/></label><div className="rag-controls"><label>Question<input value={query} onChange={e=>setQuery(e.target.value)}/></label><label>Chunk size · words<input type="number" min="10" max="120" value={chunkSize} onChange={e=>setChunkSize(Math.max(10,Math.min(120,Number(e.target.value)||10)))}/></label><label>Top-k passages<input type="number" min="1" max="5" value={topK} onChange={e=>setTopK(Math.max(1,Math.min(5,Number(e.target.value)||1)))}/></label><button className="primary" onClick={run}>Retrieve context <Play size={14}/></button></div>{result&&<RAGResult data={result}/>}<div className="foundation-takeaway"><b>RAG pipeline</b><p>Documents → chunking → retrieval → context assembly → generation. This lab implements and visualizes retrieval and context assembly. A separate language model is needed for the final generated answer.</p></div><p className="disclaimer">Retrieval uses a transparent TF-IDF cosine-similarity baseline. It does not call an external service or an LLM.</p></div></section>;
+function RAGLab({documents,setDocuments,query,setQuery,chunkSize,setChunkSize,topK,setTopK,result,run,semanticResult,runSemantic}) {
+  return <section><PageHeading eyebrow="RETRIEVAL AUGMENTED GENERATION · SEARCH STAGE" title="RAG Lab" desc="Compare transparent keyword retrieval with Gemini semantic embeddings and source-grounded answer generation."/><div className="panel lab-panel"><label className="embedding-corpus-label">Knowledge documents · separate paragraphs with new lines<textarea rows={8} value={documents} onChange={e=>setDocuments(e.target.value)}/></label><div className="rag-controls"><label>Question<input value={query} onChange={e=>setQuery(e.target.value)}/></label><label>Chunk size · words<input type="number" min="10" max="120" value={chunkSize} onChange={e=>setChunkSize(Math.max(10,Math.min(120,Number(e.target.value)||10)))}/></label><label>Top-k passages<input type="number" min="1" max="5" value={topK} onChange={e=>setTopK(Math.max(1,Math.min(5,Number(e.target.value)||1)))}/></label><button className="primary" onClick={run}>Retrieve with TF-IDF <Play size={14}/></button><button className="primary" onClick={runSemantic}>Answer with Gemini <Sparkles size={14}/></button></div>{result&&<RAGResult data={result}/>} {semanticResult&&<SemanticRAGResult data={semanticResult}/>}<div className="foundation-takeaway"><b>RAG pipeline</b><p>Documents → chunking → embeddings → cosine retrieval → cited context → Gemini answer. Compare this semantic path with the transparent TF-IDF baseline above.</p></div><p className="disclaimer">TF-IDF retrieval runs locally. Gemini semantic retrieval and answer generation require GEMINI_API_KEY on the backend and may use API quota. The generated answer must be checked against its cited passages.</p></div></section>;
+}
+
+function SemanticRAGResult({data}) {
+  return <div className="result-card semantic-rag-result"><div className="result-head"><h3>Grounded answer</h3><span className="pill">Gemini semantic RAG</span></div><div className="generated-text semantic-answer">{data.answer}</div><div className="result-head"><h3>Retrieved source passages</h3><span className="pill">{data.chunk_count} chunks indexed</span></div>{data.sources.map(item=><article className="rag-result-card" key={item.id}><div className="result-head"><b>{item.id} · Source {item.source}</b><span className="pill">Cosine {item.score.toFixed(4)}</span></div><p>{item.text}</p></article>)}<p className="muted">Citations in answer: {data.citation_ids.length ? data.citation_ids.join(", ") : "No source IDs detected."}</p>{data.unknown_citations.length>0&&<p className="disclaimer">Warning: the answer contains source IDs that were not among the retrieved passages: {data.unknown_citations.join(", ")}</p>}<p className="disclaimer">{data.note}</p></div>;
 }
 
 function RAGResult({data}) {
