@@ -37,7 +37,7 @@ Browser
 |---|---|---|
 | Tokenizer | Regex tokenization and local vocabulary IDs | Not GPT BPE |
 | Attention | QKᵀ / √d, softmax and weighted values | Seeded random demo projections, not trained weights |
-| Linear regression | NumPy least squares | One feature |
+| Linear regression | NumPy least squares | One feature |\n| Logistic regression | Standardized two-feature sigmoid classifier, binary cross-entropy and gradient descent | Binary classification |
 | K-means | K-means++ initialization and Lloyd updates | Two-dimensional points |
 | Deep learning | Sigmoid MLP trained with backpropagation on XOR | Tiny teaching network |
 | Embeddings | Co-occurrence, PPMI and truncated SVD | Count-based vectors, not Word2Vec/GloVe |
