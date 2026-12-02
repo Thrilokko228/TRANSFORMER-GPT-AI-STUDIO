@@ -64,6 +64,11 @@ class PositionRequest(BaseModel):
     dimension: int = Field(ge=2, le=128)
 
 
+class RegressionRequest(BaseModel):
+    x: list[float] = Field(min_length=2, max_length=100)
+    y: list[float] = Field(min_length=2, max_length=100)
+
+
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=8000)
     history: list[dict[str, str]] = Field(default_factory=list, max_length=20)
@@ -133,6 +138,14 @@ def get_positional_encoding(request: PositionRequest):
         "encoding": sinusoidal_positions(request.sequence_length, request.dimension),
         "note": "Original Transformer-style sinusoidal demonstration. Modern architectures may use learned positions or RoPE.",
     }
+
+
+@app.post("/api/ml/linear-regression")
+def linear_regression(request: RegressionRequest):
+    try:
+        return fit_linear_regression(request.x, request.y)
+    except (ValueError, TypeError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @app.get("/api/quiz")
