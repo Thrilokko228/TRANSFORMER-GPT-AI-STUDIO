@@ -1,0 +1,58 @@
+# Architecture
+
+## System overview
+
+```text
+Browser
+  └── React + Vite frontend
+        ├── Learning pages and interactive SVG visualizations
+        └── Relative /api requests
+              └── FastAPI backend
+                    ├── Pydantic request validation
+                    ├── NumPy educational engines
+                    ├── Allowlisted agent tools
+                    ├── Optional Gemini tutor (server-side key)
+                    └── SQLite lesson progress
+```
+
+## Frontend
+
+- Entry point: `frontend/src/App.jsx`
+- Styles: `frontend/src/style.css`
+- Development server: Vite on port 5173
+- During development, Vite proxies `/api` to FastAPI on port 8000.
+- Interactive results are derived from API responses; the frontend does not hold model-provider secrets.
+
+## Backend
+
+- API application: `backend/main.py`
+- Numerical engine: `transformer/engine.py`
+- Request models validate array sizes, dimensions, epochs, sampling settings and other user input.
+- Numerical demonstrations use NumPy and deterministic random seeds where repeatability matters.
+- The Gemini key is read from the backend environment and must never be committed.
+
+## Educational engines
+
+| Module | Implementation | Boundary |
+|---|---|---|
+| Tokenizer | Regex tokenization and local vocabulary IDs | Not GPT BPE |
+| Attention | QKᵀ / √d, softmax and weighted values | Seeded random demo projections, not trained weights |
+| Linear regression | NumPy least squares | One feature |
+| K-means | K-means++ initialization and Lloyd updates | Two-dimensional points |
+| Deep learning | Sigmoid MLP trained with backpropagation on XOR | Tiny teaching network |
+| Embeddings | Co-occurrence, PPMI and truncated SVD | Count-based vectors, not Word2Vec/GloVe |
+| Generative AI | Corpus-trained word-level bigram model | Not an LLM |
+| RAG | TF-IDF cosine retrieval and context assembly | No LLM generation or vector database |
+| Agents | Safe calculator, text inspector and supplied-document retrieval | Deterministic tool simulator, not autonomous LLM agent |
+
+## Progress storage
+
+Lesson completion is stored in `learning_progress.sqlite3` in the repository root (resolved by the backend). The current storage is local to the backend instance. For a multi-user deployment, introduce authenticated user identities and a database schema that scopes progress by user.
+
+## Security boundaries
+
+- The agent calculator evaluates only a restricted arithmetic AST. It does not use Python `eval`.
+- The agent simulator has no shell, arbitrary Python, filesystem or network tool.
+- The Python Lab displays curated code and expected output; it does not run user-submitted code.
+- Gemini credentials stay server-side.
+- The current CORS policy is permissive for local learning. Restrict origins and add authentication before public deployment.
