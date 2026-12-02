@@ -3,6 +3,8 @@
 These are educational calculations, not trained GPT weights or model inference.
 """
 import re
+import ast
+from collections import Counter
 import numpy as np
 
 
@@ -403,4 +405,90 @@ def retrieve_rag_context(documents: str, query: str, chunk_size: int = 40, top_k
         "results": selected, "context": context,
         "method": "Term Frequency–Inverse Document Frequency (TF-IDF) with cosine similarity",
         "note": "This lab demonstrates the retrieval stage of RAG. It ranks supplied text chunks; it does not call an LLM or generate an answer."
+    }
+
+
+def _safe_numeric_expression(expression: str) -> float:
+    """Evaluate only numeric literals and a small allowlist of arithmetic AST nodes."""
+    if not isinstance(expression, str) or len(expression) > 120:
+        raise ValueError("Enter a short arithmetic expression (maximum 120 characters).")
+    try:
+        root = ast.parse(expression, mode="eval").body
+    except SyntaxError as exc:
+        raise ValueError("Expression syntax is invalid.") from exc
+    def visit(node):
+        if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)) and not isinstance(node.value, bool):
+            value = float(node.value)
+        elif isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.UAdd, ast.USub)):
+            value = visit(node.operand)
+            if isinstance(node.op, ast.USub):
+                value = -value
+        elif isinstance(node, ast.BinOp) and isinstance(node.op, (ast.Add, ast.Sub, ast.Mult, ast.Div, ast.Pow, ast.Mod)):
+            left, right = visit(node.left), visit(node.right)
+            if isinstance(node.op, ast.Add): value = left + right
+            elif isinstance(node.op, ast.Sub): value = left - right
+            elif isinstance(node.op, ast.Mult): value = left * right
+            elif isinstance(node.op, ast.Div):
+                if right == 0: raise ValueError("Division by zero is not allowed.")
+                value = left / right
+            elif isinstance(node.op, ast.Mod):
+                if right == 0: raise ValueError("Modulo by zero is not allowed.")
+                value = left % right
+            else:
+                if abs(right) > 8: raise ValueError("Exponent magnitude must not exceed 8.")
+                value = left ** right
+        else:
+            raise ValueError("Only numbers, parentheses and +, -, *, /, %, ** operators are allowed.")
+        if not np.isfinite(value) or abs(value) > 1e12:
+            raise ValueError("Calculation result is outside the supported numeric range.")
+        return float(value)
+    return visit(root)
+
+
+def run_safe_agent(task: str, tool_choice: str = "auto", expression: str = "", text: str = "", documents: str = "", query: str = "") -> dict:
+    """Run one auditable, allowlisted tool call; never executes arbitrary code or shell commands."""
+    if not isinstance(task, str) or not task.strip() or len(task) > 500:
+        raise ValueError("Describe a task using 1-500 characters.")
+    allowed = {"auto", "calculator", "text_inspector", "knowledge_retriever"}
+    if tool_choice not in allowed:
+        raise ValueError("Choose an available tool.")
+    tool = tool_choice
+    if tool == "auto":
+        if expression.strip():
+            tool = "calculator"
+        elif documents.strip() and query.strip():
+            tool = "knowledge_retriever"
+        else:
+            tool = "text_inspector"
+    steps = [
+        {"stage": "Observe", "detail": task.strip()},
+        {"stage": "Plan", "detail": f"Select the allowlisted {tool.replace('_', ' ')} tool for this task."},
+    ]
+    if tool == "calculator":
+        result = {"expression": expression, "value": round(_safe_numeric_expression(expression), 8)}
+        summary = f"The calculation result is {result['value']}."
+    elif tool == "text_inspector":
+        source = text if text.strip() else task
+        words = re.findall(r"[A-Za-z0-9']+", source.lower())
+        counts = Counter(words)
+        result = {
+            "characters": len(source), "word_count": len(words),
+            "unique_words": len(counts),
+            "top_terms": [{"term": term, "count": count} for term, count in counts.most_common(5)],
+        }
+        summary = f"Inspected {result['word_count']} words and found {result['unique_words']} unique terms."
+    else:
+        if not documents.strip() or not query.strip():
+            raise ValueError("Knowledge retrieval needs both documents and a query.")
+        result = retrieve_rag_context(documents, query, 40, 3)
+        summary = f"Retrieved {sum(1 for item in result['results'] if item['score'] > 0)} relevant passages for the query."
+    steps.append({"stage": "Act", "detail": f"Call {tool.replace('_', ' ')} with validated inputs."})
+    steps.append({"stage": "Observe", "detail": summary})
+    verified = bool(result) and (tool != "calculator" or np.isfinite(result["value"]))
+    steps.append({"stage": "Verify", "detail": "Tool output passed basic validation." if verified else "Tool output could not be verified."})
+    return {
+        "task": task, "selected_tool": tool, "steps": steps,
+        "tool_result": result, "final_response": summary,
+        "verified": verified,
+        "safety_note": "Only the named built-in tools ran. No arbitrary Python, shell, filesystem or network access was granted."
     }
