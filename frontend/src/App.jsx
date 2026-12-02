@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   Activity, BrainCircuit, MessageSquare, Network, ScanText, Send, Sparkles,
   BookOpen, Calculator, GraduationCap, Layers3, Gauge, CheckCircle2,
-  ChevronRight, Play, RotateCcw, Code2, Database, Bot, Settings, LockKeyhole, Grid3X3, Waves
+  ChevronRight, Play, RotateCcw, Code2, Database, Bot, Settings, LockKeyhole, Grid3X3, Waves, Search
 } from "lucide-react";
 
 const API = "";
