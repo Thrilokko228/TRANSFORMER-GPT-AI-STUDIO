@@ -373,3 +373,15 @@ footer{border-color:#e5e1ec;color:#858297}
 .foundation-takeaway{background:#f1efff}
 @media(max-width:800px){.foundations-layout{grid-template-columns:1fr}.foundations-lessons{grid-template-columns:1fr 1fr}}
 @media(max-width:520px){.foundations-lessons{grid-template-columns:1fr}.foundation-content{padding:16px}}
+
+
+/* Deep learning XOR experiment */
+.deep-learning-intro{display:grid;grid-template-columns:1fr minmax(220px,.7fr);gap:18px;align-items:start}
+.deep-learning-intro h2{font:700 28px 'Space Grotesk';margin:10px 0;color:#6dcfff}
+.deep-learning-intro p{font-size:12px;line-height:1.65;color:#93a8be}
+.xor-truth{border:1px solid #263c52;border-radius:11px;padding:13px;background:#0b1420}
+.xor-truth>b{font-size:11px;color:#b9c9d9}
+.deep-controls{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin:22px 0}
+.deep-controls label{display:grid;gap:7px;color:#9db1c6;font-size:11px}
+.deep-controls input{width:145px;padding:10px;border:1px solid #31465c;border-radius:8px;background:#09121e;color:#e7eef8}
+@media(max-width:700px){.deep-learning-intro{grid-template-columns:1fr}.deep-controls{align-items:stretch;flex-direction:column}.deep-controls input{width:100%}}
