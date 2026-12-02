@@ -50,7 +50,13 @@ const lessons = [
   ["rag-retrieval", "Retrieve relevant context for RAG", "RAG Lab"],
   ["agents-tool-calling", "Plan, call and verify a tool", "AI Agents Lab"],
   ["python-foundations", "Python fundamentals and data structures", "Python Lab"],
-  ["ml-kmeans", "Explore K-means clustering", "Machine Learning"],\n  ["ai-search", "Search and state-space exploration", "Artificial Intelligence"],\n  ["ai-knowledge", "Knowledge representation", "Artificial Intelligence"],\n  ["ai-reasoning", "Logic and reasoning", "Artificial Intelligence"],\n  ["ai-planning", "Planning and decision making", "Artificial Intelligence"],\n  ["ai-perception", "Perception and natural language", "Artificial Intelligence"],\n  ["ai-limits", "AI evaluation and limitations", "Artificial Intelligence"]
+  ["ml-kmeans", "Explore K-means clustering", "Machine Learning"],
+  ["ai-search", "Search and state-space exploration", "Artificial Intelligence"],
+  ["ai-knowledge", "Knowledge representation", "Artificial Intelligence"],
+  ["ai-reasoning", "Logic and reasoning", "Artificial Intelligence"],
+  ["ai-planning", "Planning and decision making", "Artificial Intelligence"],
+  ["ai-perception", "Perception and natural language", "Artificial Intelligence"],
+  ["ai-limits", "AI evaluation and limitations", "Artificial Intelligence"]
 ];
 
 async function api(path, options = {}) {
@@ -248,7 +254,8 @@ A RAG pipeline commonly splits documents into chunks, creates embeddings, retrie
         <div className="page-content">
           {error && <div className="error-banner" role="alert">{error}<button onClick={() => setError("")}>Dismiss</button></div>}
 
-          {page === "AI Foundations" && <FoundationsCourse completedIds={completedIds} markLesson={markLesson}/>}\n          {page === "Artificial Intelligence" && <AIConceptsCourse completedIds={completedIds} markLesson={markLesson}/>}
+          {page === "AI Foundations" && <FoundationsCourse completedIds={completedIds} markLesson={markLesson}/>}
+          {page === "Artificial Intelligence" && <AIConceptsCourse completedIds={completedIds} markLesson={markLesson}/>}
           {page === "Deep Learning" && <DeepLearningLab epochs={xorEpochs} setEpochs={setXorEpochs} learningRate={xorLearningRate} setLearningRate={setXorLearningRate} result={xorResult} run={runXorTraining}/>}
           {page === "AI Agents Lab" && <AgentLab task={agentTask} setTask={setAgentTask} tool={agentTool} setTool={setAgentTool} expression={agentExpression} setExpression={setAgentExpression} text={agentText} setText={setAgentText} documents={agentDocuments} setDocuments={setAgentDocuments} query={agentQuery} setQuery={setAgentQuery} result={agentResult} run={runAgent}/>}
           {page === "RAG Lab" && <RAGLab documents={ragDocuments} setDocuments={setRagDocuments} query={ragQuery} setQuery={setRagQuery} chunkSize={ragChunkSize} setChunkSize={setRagChunkSize} topK={ragTopK} setTopK={setRagTopK} result={ragResult} run={runRag}/>}
