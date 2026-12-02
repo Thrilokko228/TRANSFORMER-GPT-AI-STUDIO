@@ -43,7 +43,8 @@ Browser
 | Deep learning | Sigmoid MLP trained with backpropagation on XOR | Tiny teaching network |
 | Embeddings | Co-occurrence, PPMI and truncated SVD | Count-based vectors, not Word2Vec/GloVe |
 | Generative AI | Corpus-trained word-level bigram model | Not an LLM |
-| RAG | TF-IDF baseline plus Gemini `gemini-embedding-001` semantic cosine retrieval and Gemini answer generation with source IDs | Embeddings are computed per request in memory; no persistent vector database or automated factuality evaluation |
+| RAG | TF-IDF baseline plus Gemini `gemini-embedding-001` semantic cosine retrieval and Gemini answer generation with source IDs | Semantic request embeddings are transient; generated source claims still require verification |
+| Vector store | Authenticated per-user SQLite document/vector records and exact cosine search | Small-collection educational index; not FAISS/Chroma and not optimized for large-scale approximate search |
 | Agents | Safe calculator, text inspector and supplied-document retrieval | Deterministic tool simulator, not autonomous LLM agent |
 
 ## Accounts and progress storage
@@ -74,7 +75,7 @@ The model is deliberately small and trained from scratch per request. It demonst
 5. Send only the selected, source-labelled passages to the configured Gemini generation model. The prompt treats document text as untrusted data and requires citations.
 6. Return answer, retrieved source passages, detected citation IDs and unknown citation IDs.
 
-Vectors are currently transient and computed for every request. Use a persistent vector index and evaluation suite for larger collections.
+Semantic RAG vectors are currently computed per request. The separate authenticated SQLite vector-store API can persist user-supplied vectors for small learning collections; it performs exact scans and is not a substitute for FAISS/Chroma at scale.
 - SQLite remains local to the backend instance; multi-instance deployment requires shared persistent database infrastructure and backups.
 
 ## Security boundaries
