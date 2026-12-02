@@ -46,9 +46,13 @@ Browser
 | RAG | TF-IDF cosine retrieval and context assembly | No LLM generation or vector database |
 | Agents | Safe calculator, text inspector and supplied-document retrieval | Deterministic tool simulator, not autonomous LLM agent |
 
-## Progress storage
+## Accounts and progress storage
 
-Lesson completion is stored in `learning_progress.sqlite3` in the repository root (resolved by the backend). The current storage is local to the backend instance. For a multi-user deployment, introduce authenticated user identities and a database schema that scopes progress by user.
+- `backend/auth.py` uses PBKDF2-HMAC-SHA256 with a unique random salt per password and constant-time digest comparison.
+- Sessions are signed HMAC-SHA256 bearer tokens with a seven-day expiry. `AUTH_SECRET` must be a private random value of at least 32 characters; the server fails closed for account operations when it is absent or too short.
+- Usernames are unique case-insensitively. Passwords are never stored in plaintext.
+- `user_progress` scopes lesson completion by authenticated user ID. Existing rows from the original `progress` table are migrated to the `guest` scope so anonymous progress is preserved.
+- SQLite remains local to the backend instance; multi-instance deployment requires shared persistent database infrastructure and backups.
 
 ## Security boundaries
 
@@ -56,4 +60,5 @@ Lesson completion is stored in `learning_progress.sqlite3` in the repository roo
 - The agent simulator has no shell, arbitrary Python, filesystem or network tool.
 - The Python Lab displays curated code and expected output; it does not run user-submitted code.
 - Gemini credentials stay server-side.
-- The current CORS policy is permissive for local learning. Restrict origins and add authentication before public deployment.
+- CORS defaults to the local Vite origins and can be configured with a comma-separated `CORS_ORIGINS` list.
+- Authentication currently protects account and progress identity only; learning endpoints remain publicly accessible. Add rate limiting, abuse controls, HTTPS, shared persistent storage and a full authorization review before public multi-user deployment.
