@@ -3,7 +3,7 @@ import numpy as np
 
 from transformer.engine import (
     tokenize_text, stable_softmax, causal_mask,
-    sinusoidal_positions, build_attention_demo, math_calculation, fit_linear_regression, train_xor_network,
+    sinusoidal_positions, build_attention_demo, math_calculation, fit_linear_regression, train_xor_network, build_ppmi_embeddings,
 )
 
 
@@ -42,6 +42,19 @@ class TransformerEngineTests(unittest.TestCase):
     def test_linear_regression_rejects_constant_x(self):
         with self.assertRaises(ValueError):
             fit_linear_regression([2, 2, 2], [1, 2, 3])
+
+    def test_ppmi_embeddings_return_vectors_and_neighbors(self):
+        result = build_ppmi_embeddings("cat likes milk cat likes fish dog likes milk dog likes fish", 2, 4, "cat")
+        self.assertIn("cat", result["words"])
+        self.assertEqual(len(result["embeddings"]), len(result["words"]))
+        self.assertEqual(len(result["embeddings"][0]), 4)
+        self.assertTrue(result["nearest_neighbors"])
+        matrix = np.asarray(result["similarity_matrix"])
+        np.testing.assert_allclose(matrix, matrix.T, atol=1e-4)
+
+    def test_ppmi_embeddings_reject_too_short_corpus(self):
+        with self.assertRaises(ValueError):
+            build_ppmi_embeddings("one two")
 
     def test_xor_network_learns_xor(self):
         result = train_xor_network(epochs=3000, learning_rate=0.8)
