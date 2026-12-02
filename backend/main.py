@@ -1,12 +1,16 @@
 from pathlib import Path
 import os
 import sqlite3
+import uuid
 
 import numpy as np
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Depends
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
+
+from backend.auth import hash_password, verify_password, issue_token, read_token, valid_username
 
 from transformer.engine import (
     tokenize_text, build_attention_demo, math_calculation,
@@ -24,7 +28,7 @@ app = FastAPI(
 )
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=[origin.strip() for origin in os.getenv("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",") if origin.strip()],
     allow_credentials=False,
     allow_methods=["GET", "POST"],
     allow_headers=["*"],
@@ -38,6 +42,18 @@ def db():
         completed INTEGER NOT NULL DEFAULT 0,
         updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     )""")
+    connection.execute("""CREATE TABLE IF NOT EXISTS users (
+        id TEXT PRIMARY KEY, username TEXT NOT NULL UNIQUE COLLATE NOCASE,
+        password_hash TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )""")
+    connection.execute("""CREATE TABLE IF NOT EXISTS user_progress (
+        user_id TEXT NOT NULL, lesson_id TEXT NOT NULL,
+        completed INTEGER NOT NULL DEFAULT 0, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (user_id, lesson_id)
+    )""")
+    connection.execute("""INSERT OR IGNORE INTO user_progress (user_id, lesson_id, completed, updated_at)
+        SELECT 'guest', lesson_id, completed, updated_at FROM progress""")
+    connection.commit()
     return connection
 
 
@@ -126,6 +142,23 @@ class ChatRequest(BaseModel):
     level: str = Field(default="beginner", pattern="^(beginner|intermediate|advanced)$")
 
 
+class RegisterRequest(BaseModel):
+    username: str = Field(min_length=3, max_length=30, pattern=r"^[a-zA-Z0-9_.-]+$")
+    password: str = Field(min_length=10, max_length=128)
+class LoginRequest(BaseModel):
+    username: str = Field(min_length=3, max_length=30)
+    password: str = Field(min_length=1, max_length=128)
+bearer = HTTPBearer(auto_error=False)
+def authenticated_user(credentials: HTTPAuthorizationCredentials | None = Depends(bearer)):
+    if credentials is None: return None
+    try: user_id = read_token(credentials.credentials)
+    except (ValueError, RuntimeError) as exc:
+        raise HTTPException(status_code=401, detail="Your session is invalid or expired. Please sign in again.") from exc
+    connection = db()
+    row = connection.execute("SELECT id, username FROM users WHERE id = ?", (user_id,)).fetchone()
+    connection.close()
+    if row is None: raise HTTPException(status_code=401, detail="This account no longer exists. Please sign in again.")
+    return {"id": row[0], "username": row[1]}
 class ProgressRequest(BaseModel):
     lesson_id: str = Field(min_length=1, max_length=120)
     completed: bool
@@ -281,10 +314,45 @@ def get_quiz():
     }
 
 
-@app.get("/api/progress")
-def get_progress():
+@app.post("/api/auth/register")
+def register(request: RegisterRequest):
+    if not valid_username(request.username):
+        raise HTTPException(status_code=422, detail="Username must be 3-30 characters: letters, numbers, dot, underscore or hyphen.")
+    try:
+        password_hash = hash_password(request.password)
+        issue_token("configuration-check")
+    except (ValueError, RuntimeError) as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    user_id = uuid.uuid4().hex
     connection = db()
-    rows = connection.execute("SELECT lesson_id, completed, updated_at FROM progress ORDER BY updated_at DESC").fetchall()
+    try:
+        connection.execute("INSERT INTO users (id, username, password_hash) VALUES (?, ?, ?)", (user_id, request.username, password_hash))
+        connection.commit()
+    except sqlite3.IntegrityError as exc:
+        raise HTTPException(status_code=409, detail="That username is already registered.") from exc
+    finally: connection.close()
+    return {"access_token": issue_token(user_id), "token_type":"bearer", "user":{"id":user_id,"username":request.username}}
+
+@app.post("/api/auth/login")
+def login(request: LoginRequest):
+    connection = db()
+    row = connection.execute("SELECT id, username, password_hash FROM users WHERE username = ? COLLATE NOCASE", (request.username,)).fetchone()
+    connection.close()
+    if row is None or not verify_password(request.password, row[2]):
+        raise HTTPException(status_code=401, detail="Incorrect username or password.")
+    try: token = issue_token(row[0])
+    except RuntimeError as exc: raise HTTPException(status_code=503, detail=str(exc)) from exc
+    return {"access_token":token,"token_type":"bearer","user":{"id":row[0],"username":row[1]}}
+
+@app.get("/api/auth/me")
+def auth_me(user=Depends(authenticated_user)):
+    return {"authenticated":user is not None,"user":user}
+
+@app.get("/api/progress")
+def get_progress(user=Depends(authenticated_user)):
+    connection = db()
+    user_id = user["id"] if user else "guest"
+    rows = connection.execute("SELECT lesson_id, completed, updated_at FROM user_progress WHERE user_id = ? ORDER BY updated_at DESC", (user_id,)).fetchall()
     connection.close()
     items = [{"lesson_id": row[0], "completed": bool(row[1]), "updated_at": row[2]} for row in rows]
     completed = sum(item["completed"] for item in items)
@@ -292,12 +360,12 @@ def get_progress():
 
 
 @app.post("/api/progress")
-def save_progress(request: ProgressRequest):
+def save_progress(request: ProgressRequest, user=Depends(authenticated_user)):
     connection = db()
     connection.execute(
-        "INSERT INTO progress (lesson_id, completed, updated_at) VALUES (?, ?, CURRENT_TIMESTAMP) "
-        "ON CONFLICT(lesson_id) DO UPDATE SET completed=excluded.completed, updated_at=CURRENT_TIMESTAMP",
-        (request.lesson_id, int(request.completed)),
+        "INSERT INTO user_progress (user_id, lesson_id, completed, updated_at) VALUES (?, ?, ?, CURRENT_TIMESTAMP) "
+        "ON CONFLICT(user_id, lesson_id) DO UPDATE SET completed=excluded.completed, updated_at=CURRENT_TIMESTAMP",
+        (user["id"] if user else "guest", request.lesson_id, int(request.completed)),
     )
     connection.commit()
     connection.close()
