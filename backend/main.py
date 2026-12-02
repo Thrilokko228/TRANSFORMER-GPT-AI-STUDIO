@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 
 from backend.auth import hash_password, verify_password, issue_token, read_token, valid_username
 from transformer.semantic_rag import answer_with_semantic_rag
+from transformer.bpe import train_byte_bpe
 
 from transformer.engine import (
     tokenize_text, build_attention_demo, math_calculation,
@@ -56,6 +57,11 @@ def db():
         SELECT 'guest', lesson_id, completed, updated_at FROM progress""")
     connection.commit()
     return connection
+
+
+class BPERequest(BaseModel):
+    text: str = Field(min_length=1, max_length=4000)
+    vocab_size: int = Field(default=300, ge=257, le=512)
 
 
 class TextRequest(BaseModel):
@@ -197,6 +203,14 @@ def system_status():
 @app.post("/api/tokenize")
 def tokenize(request: TextRequest):
     return tokenize_text(request.text)
+
+
+@app.post("/api/tokenize/bpe")
+def tokenize_bpe(request: BPERequest):
+    try:
+        return train_byte_bpe(request.text, request.vocab_size)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @app.post("/api/attention")
