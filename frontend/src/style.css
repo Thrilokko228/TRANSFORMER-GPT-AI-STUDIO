@@ -298,3 +298,31 @@ footer{border-color:#e5e1ec;color:#858297}
 .field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .field-grid label{display:grid;gap:8px}
 @media(max-width:650px){.field-grid{grid-template-columns:1fr}.heatmap-grid{gap:4px}.heat-cell{font-size:11px;border-radius:5px}}
+
+
+/* Token-level attention inspection lab */
+.attention-inspector{margin:28px 0;padding:22px;border:1px solid var(--line,#dfe3ee);border-radius:18px;background:rgba(248,249,255,.72)}
+.attention-inspector-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:8px 0 16px}
+.attention-inspector-heading h3{margin:5px 0 0}
+.attention-token-picker{display:flex;flex-wrap:wrap;gap:9px;margin:16px 0 22px}
+.attention-token{display:flex;flex-direction:column;gap:5px;min-width:76px;padding:11px 14px;border:1px solid var(--line,#dfe3ee);border-radius:12px;background:white;color:inherit;text-align:left;cursor:pointer}
+.attention-token small{font-size:9px;letter-spacing:.08em;color:var(--muted,#747b91)}
+.attention-token b{font-size:14px}
+.attention-token.active{border-color:#7863db;background:#f0edff;box-shadow:0 0 0 2px rgba(120,99,219,.12)}
+.attention-focus-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0 26px}
+.attention-focus-card{padding:15px;border:1px solid var(--line,#dfe3ee);border-radius:13px;background:white}
+.attention-focus-card h3{margin:8px 0;font-size:16px}
+.attention-focus-card p{margin:0;color:var(--muted,#747b91);font-size:12px;line-height:1.55}
+.attention-weight-list{display:grid;gap:11px;margin:18px 0}
+.attention-weight-row{display:grid;grid-template-columns:minmax(70px,120px) 1fr 76px;align-items:center;gap:12px}
+.attention-weight-token{font-weight:650;font-size:13px;overflow-wrap:anywhere}
+.attention-weight-row>b{text-align:right;font-variant-numeric:tabular-nums;font-size:12px}
+.attention-weight-track{height:12px;overflow:hidden;border-radius:99px;background:#e7eaf2}
+.attention-weight-track i{display:block;height:100%;min-width:0;border-radius:99px;background:linear-gradient(90deg,#7461d8,#39a9d5);transition:width .25s ease}
+.attention-weight-row.blocked{opacity:.45}
+.attention-matrices{display:grid;grid-template-columns:1fr;gap:8px}
+.attention-output-vector{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.attention-output-vector>div{display:grid;gap:5px;min-width:64px;padding:10px;border-radius:10px;background:#f0edff;text-align:center}
+.attention-output-vector small{font-size:10px;color:#716b8d}
+.attention-output-vector b{font-size:13px;font-variant-numeric:tabular-nums}
+@media(max-width:680px){.attention-inspector{padding:14px}.attention-focus-grid{grid-template-columns:1fr}.attention-weight-row{grid-template-columns:68px 1fr 64px;gap:8px}.attention-token{min-width:66px;padding:9px}.attention-inspector-heading{align-items:flex-start;flex-direction:column}}
