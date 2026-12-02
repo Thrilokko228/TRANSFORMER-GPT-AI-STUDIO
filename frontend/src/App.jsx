@@ -324,7 +324,6 @@ A RAG pipeline commonly splits documents into chunks, creates embeddings, retrie
           {page === "Settings" && <section><PageHeading eyebrow="APPLICATION STATUS" title="Settings" desc="Check backend connectivity and configure the tutor securely."/><div className="panel settings-panel"><div className="setting-row"><span>Backend status</span><b>{health}</b></div><div className="setting-row"><span>Gemini API</span><b>{geminiReady?"Configured":"Not configured"}</b></div><div className="setting-row"><span>Configured model</span><b>{model||"Unavailable"}</b></div><div className="setting-row"><span>Progress storage</span><b>SQLite on backend</b></div><p className="disclaimer"><LockKeyhole size={14}/> Add GEMINI_API_KEY only to the private backend .env file. Never place it in frontend source code or commit it to GitHub.</p></div></section>}
 
           {page==="Python Lab"&&<PythonLab completedIds={completedIds} markLesson={markLesson}/>}
-          {[].includes(page)&&<ComingSoon title={page} reason="This module is planned in the learning roadmap but its interactive lessons and experiments have not yet been implemented. It is intentionally marked incomplete rather than showing fake functionality."/>}
           <footer>TRANSFORMER GPT AI STUDIO <span>Educational calculations • Not a pretrained GPT model</span></footer>
         </div>
       </main>
