@@ -78,6 +78,8 @@ function App() {
   const [error, setError] = useState("");
   const [text, setText] = useState("The animal did not cross the road because it was tired.");
   const [tokens, setTokens] = useState(null);
+  const [bpeVocabSize, setBpeVocabSize] = useState(300);
+  const [bpeResult, setBpeResult] = useState(null);
   const [attention, setAttention] = useState(null);
   const [selectedQuery, setSelectedQuery] = useState(0);
   const [causal, setCausal] = useState(true);
@@ -162,6 +164,16 @@ A RAG pipeline commonly splits documents into chunks, creates embeddings, retrie
   async function runTokenizer() {
     try { setError(""); const d = await api("/api/tokenize", { method: "POST", body: JSON.stringify({ text }) }); setTokens(d); }
     catch (e) { setError(e.message); }
+  }
+  async function runBpe() {
+    try {
+      setError(""); setBpeResult(null);
+      const result = await api("/api/tokenize/bpe", {
+        method: "POST",
+        body: JSON.stringify({ text, vocab_size: Number(bpeVocabSize) })
+      });
+      setBpeResult(result); await markLesson("tokens-bpe", true);
+    } catch (e) { setError(e.message); }
   }
   async function runAttention() {
     try { setError(""); const d = await api("/api/attention", { method: "POST", body: JSON.stringify({ text, causal }) }); setAttention(d); setSelectedQuery(0); }
@@ -321,7 +333,7 @@ A RAG pipeline commonly splits documents into chunks, creates embeddings, retrie
 
           {page === "Mathematics Lab" && <section><PageHeading eyebrow="REAL NUMERICAL CALCULATIONS" title="Mathematics Lab" desc="Enter numbers and calculate actual results using NumPy on the backend."/><div className="panel lab-panel"><label>Operation<select value={mathOperation} onChange={e=>{setMathOperation(e.target.value);setMathResult(null);}}><option value="softmax">Softmax</option><option value="dot">Dot product</option><option value="cosine">Cosine similarity</option><option value="transpose">Matrix transpose</option><option value="matmul">Matrix multiplication</option></select></label><label>Input values (JSON array)<textarea rows={3} value={mathValues} onChange={e=>setMathValues(e.target.value)}/></label>{["dot","cosine","matmul"].includes(mathOperation)&&<label>Second vector / matrix (JSON array)<textarea rows={3} value={mathSecond} onChange={e=>setMathSecond(e.target.value)}/></label>}<button className="primary" onClick={runMath}>Calculate <Calculator size={15}/></button>{mathResult&&<div className="result-card"><span className="eyebrow">CALCULATION RESULT</span><h3>{mathResult.formula}</h3><p>Input shape: {JSON.stringify(mathResult.input_shape)}</p><pre>{JSON.stringify(mathResult.result,null,2)}</pre><p className="muted">The result was computed by the backend, not loaded from a fixed example.</p></div>}</div></section>}
 
-          {page === "Tokenizer Lab" && <section><PageHeading eyebrow="TEXT TO TOKEN IDS" title="Tokenizer Lab" desc="Inspect tokens, token IDs and the vocabulary created for your input."/><div className="panel lab-panel"><label>Input text<textarea value={text} onChange={e=>setText(e.target.value)} rows={3}/></label><div className="actions"><button className="primary" onClick={runTokenizer}>Run tokenizer <Play size={14}/></button><button className="secondary" onClick={()=>{setText("Transformers learn relationships between tokens.");setTokens(null);}}>Reset <RotateCcw size={14}/></button></div>{tokens&&<TokenOutput data={tokens}/>}<p className="disclaimer">Accuracy note: this is a transparent regex tokenizer for teaching. It is not GPT's BPE tokenizer and does not reproduce GPT token IDs.</p></div></section>}
+          {page === "Tokenizer Lab" && <section><PageHeading eyebrow="TEXT TO TOKEN IDS" title="Tokenizer Lab" desc="Compare regex tokenization with a corpus-trained byte-level BPE merge algorithm."/><div className="panel lab-panel"><label>Input text<textarea value={text} onChange={e=>setText(e.target.value)} rows={3}/></label><div className="actions"><button className="primary" onClick={runTokenizer}>Run regex tokenizer <Play size={14}/></button><button className="secondary" onClick={()=>{setText("Transformers learn relationships between tokens.");setTokens(null);setBpeResult(null);}}>Reset <RotateCcw size={14}/></button></div>{tokens&&<TokenOutput data={tokens}/>}<p className="disclaimer">Regex baseline: readable word and punctuation splits. It is not a pretrained GPT tokenizer.</p></div><div className="panel lab-panel bpe-panel"><div className="panel-heading"><div><span className="eyebrow">BYTE PAIR ENCODING · TRAIN FROM INPUT</span><h2>Byte-level BPE Trainer</h2></div><span className="pill">REAL MERGE ALGORITHM</span></div><p className="muted">Starts from 256 UTF-8 byte tokens, repeatedly merges the most frequent adjacent pair, then encodes your text with the learned vocabulary.</p><label>Target vocabulary size · 257–512<input type="number" min="257" max="512" value={bpeVocabSize} onChange={e=>setBpeVocabSize(Math.max(257,Math.min(512,Number(e.target.value)||257)))}/></label><button className="primary" onClick={runBpe}>Train BPE and tokenize <Sparkles size={14}/></button>{bpeResult&&<BPEResult data={bpeResult}/>}<p className="disclaimer">This is trained only on the current text. It is not GPT-2/tiktoken's pretrained vocabulary or token IDs.</p></div></section>}
 
           {page === "Attention Visualizer" && <section>
             <PageHeading eyebrow="Q K V → SCORES → SOFTMAX → OUTPUT" title="Self-Attention Visualizer" desc="Inspect how one token queries every allowed token, turns scores into probabilities, and combines value vectors."/>
