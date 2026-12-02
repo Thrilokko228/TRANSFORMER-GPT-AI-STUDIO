@@ -35,7 +35,7 @@ Browser
 
 | Module | Implementation | Boundary |
 |---|---|---|
-| Tokenizer | Regex tokenization and local vocabulary IDs | Not GPT BPE |
+| Tokenizer | Regex baseline plus corpus-trained byte-level BPE merge algorithm | Not GPT-2/tiktoken pretrained vocabulary, pre-tokenizer or merge ranks |
 | Attention | QKᵀ / √d, softmax and weighted values | Seeded random demo projections, not trained weights |
 | Linear regression | NumPy least squares | One feature |
 | Logistic regression | Standardized two-feature sigmoid classifier, binary cross-entropy and gradient descent | Binary classification |

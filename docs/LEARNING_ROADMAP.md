@@ -8,7 +8,7 @@
 - Supervised linear regression and logistic classification, plus unsupervised k-means.
 - Deep-learning XOR MLP training with backpropagation.
 - Conceptual ANN, CNN, RNN, LSTM, GRU, autoencoder, GAN and diffusion architecture explorer.
-- Transformer processing pipeline, attention demonstration, causal masking and sinusoidal positions.
+- Transformer processing pipeline, regex and corpus-trained byte-level BPE tokenizers, attention demonstration, causal masking and sinusoidal positions.
 - Encoder-only, decoder-only and encoder-decoder architecture visualizer.
 - PPMI + SVD embeddings from a supplied corpus.
 - Word-level bigram generation with temperature, top-k and top-p.
@@ -23,7 +23,7 @@
 These are future capabilities, not hidden or implied features:
 
 1. A pretrained GPT/LLM model with real learned weights and full text generation.
-2. GPT-compatible BPE tokenizer and pretrained token embeddings.
+2. GPT-compatible pretrained tokenizer (including exact GPT-2/tiktoken vocabulary and merge ranks) and pretrained token embeddings.
 3. Training or fine-tuning larger transformer models.
 4. Pretrained Word2Vec, GloVe, FastText and sentence-transformer comparison.
 5. Persistent vector database integrations such as FAISS, Chroma or Pinecone, plus embedding caching.

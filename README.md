@@ -10,7 +10,7 @@ An interactive AI and machine-learning learning workspace built with React, Vite
 - **Mathematics Lab:** softmax, dot product, cosine similarity, transpose and matrix multiplication.
 - **Machine Learning:** least-squares linear regression, two-feature logistic classification with a decision-boundary plot, and k-means clustering with scatter plots, centroids and inertia.
 - **Deep Learning:** a NumPy 2-4-1 sigmoid network trained on XOR with backpropagation, plus conceptual ANN, CNN, RNN, LSTM, GRU, autoencoder, GAN and diffusion architecture explorers.
-- **Transformer Lab:** a 14-stage processing pipeline, educational tokenizer, scaled dot-product attention, causal mask and sinusoidal positional encoding.
+- **Transformer Lab:** a 14-stage processing pipeline, regex tokenizer, corpus-trained byte-level BPE tokenizer with merge trace and UTF-8 round-trip check, scaled dot-product attention, causal mask and sinusoidal positional encoding.
 - **Architecture Visualizer:** encoder-only, decoder-only and encoder-decoder model flows.
 - **Embeddings Lab:** corpus-based co-occurrence vectors using PPMI and truncated SVD, with cosine-similarity neighbours.
 - **Generative AI Lab:** a tiny word-level bigram model with autoregressive sampling, temperature, top-k and top-p controls.
@@ -25,7 +25,7 @@ An interactive AI and machine-learning learning workspace built with React, Vite
 This repository is an educational studio, not a pretrained GPT implementation.
 
 - The Transformer attention demonstration uses deterministic random projection matrices. Its matrix calculations are real, but those weights are not learned.
-- The tokenizer is a transparent regex teaching tokenizer, not GPT's BPE tokenizer.
+- The regex tokenizer is a transparent baseline. The new byte-level BPE trainer learns merges from the current input and reconstructs the original UTF-8 text, but it is not GPT-2/tiktoken's pretrained vocabulary, pre-tokenizer or merge ranks.
 - The Generative AI Lab trains a small word-level bigram model on the supplied corpus. It is not an LLM and does not have GPT capabilities.
 - The Embeddings Lab uses count-based PPMI + SVD, not pretrained Word2Vec, GloVe or FastText.
 - The RAG Lab offers a local TF-IDF baseline and an optional Gemini-backed semantic path using `gemini-embedding-001` plus a Gemini answer model. Semantic vectors are computed per request in memory; this is not a persistent FAISS/Chroma database. Source IDs are surfaced and unknown IDs are flagged, but generated claims still require human verification.
@@ -94,6 +94,7 @@ The frontend uses relative `/api` requests. In production, configure a same-orig
 | GET | `/api/health` | Health check |
 | GET | `/api/system/status` | Backend and tutor status |
 | POST | `/api/tokenize` | Educational regex tokenization |
+| POST | `/api/tokenize/bpe` | Train byte-level BPE merges on supplied text and return token IDs |
 | POST | `/api/attention` | Numerical attention demonstration |
 | POST | `/api/math` | Mathematics operations |
 | POST | `/api/causal-mask` | Causal mask matrix |
