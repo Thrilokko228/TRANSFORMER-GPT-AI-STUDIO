@@ -3,7 +3,7 @@ import numpy as np
 
 from transformer.engine import (
     tokenize_text, stable_softmax, causal_mask,
-    sinusoidal_positions, build_attention_demo, math_calculation, fit_linear_regression, train_xor_network, build_ppmi_embeddings, generate_bigram_text,
+    sinusoidal_positions, build_attention_demo, math_calculation, fit_linear_regression, train_xor_network, build_ppmi_embeddings, generate_bigram_text, retrieve_rag_context,
 )
 
 
@@ -42,6 +42,17 @@ class TransformerEngineTests(unittest.TestCase):
     def test_linear_regression_rejects_constant_x(self):
         with self.assertRaises(ValueError):
             fit_linear_regression([2, 2, 2], [1, 2, 3])
+
+    def test_rag_retrieval_ranks_relevant_document(self):
+        docs = "Cats are small pets that purr and sleep on warm blankets.\nCars have engines, wheels and brakes for road travel."
+        result = retrieve_rag_context(docs, "cats purr pets", chunk_size=20, top_k=2)
+        self.assertEqual(result["results"][0]["source"], 1)
+        self.assertGreater(result["results"][0]["score"], 0)
+        self.assertIn("[S1-C1]", result["context"])
+
+    def test_rag_retrieval_rejects_empty_query(self):
+        with self.assertRaises(ValueError):
+            retrieve_rag_context("A useful paragraph with enough words for the corpus.", " ")
 
     def test_bigram_generator_is_reproducible(self):
         corpus = "the cat sat on the mat the cat ate fish the dog sat on the rug the dog ate food"

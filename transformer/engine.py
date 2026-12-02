@@ -347,3 +347,60 @@ def generate_bigram_text(corpus: str, prompt: str, max_tokens: int = 20, tempera
         "settings": { "max_tokens": max_tokens, "temperature": temperature, "top_k": top_k, "top_p": top_p, "seed": seed },
         "note": "This is a tiny word-level bigram model trained from the supplied corpus. It demonstrates autoregressive sampling and decoding controls; it is not an LLM or pretrained GPT model."
     }
+
+
+def retrieve_rag_context(documents: str, query: str, chunk_size: int = 40, top_k: int = 3) -> dict:
+    """Retrieve relevant text chunks with a small transparent TF-IDF cosine ranker."""
+    if not isinstance(documents, str) or len(documents) > 12000:
+        raise ValueError("Provide documents containing at most 12000 characters.")
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("Enter a question or search query.")
+    if not 10 <= chunk_size <= 120 or not 1 <= top_k <= 5:
+        raise ValueError("Chunk size must be 10-120 words and top-k must be 1-5.")
+    tokenize = lambda value: re.findall(r"[a-zA-Z0-9]+", value.lower())
+    paragraphs = [part.strip() for part in documents.splitlines() if part.strip()]
+    chunks = []
+    stride = max(1, chunk_size - chunk_size // 4)
+    for source_index, paragraph in enumerate(paragraphs, start=1):
+        words = paragraph.split()
+        for start in range(0, len(words), stride):
+            part = " ".join(words[start:start + chunk_size])
+            terms = tokenize(part)
+            if terms:
+                chunks.append({"id": f"S{source_index}-C{len(chunks) + 1}", "source": source_index, "text": part, "terms": terms})
+            if start + chunk_size >= len(words):
+                break
+    if not chunks:
+        raise ValueError("Add at least one non-empty document paragraph.")
+    query_terms = tokenize(query)
+    if not query_terms:
+        raise ValueError("Question must contain searchable words or numbers.")
+    document_frequency = {}
+    for chunk in chunks:
+        for term in set(chunk["terms"]):
+            document_frequency[term] = document_frequency.get(term, 0) + 1
+    vocab = set(document_frequency) | set(query_terms)
+    idf = {term: np.log((len(chunks) + 1) / (document_frequency.get(term, 0) + 1)) + 1.0 for term in vocab}
+    def vectorize(terms):
+        counts = {}
+        for term in terms:
+            counts[term] = counts.get(term, 0) + 1
+        return {term: count / max(1, len(terms)) * idf[term] for term, count in counts.items()}
+    qvec = vectorize(query_terms)
+    qnorm = np.sqrt(sum(value * value for value in qvec.values()))
+    ranked = []
+    for chunk in chunks:
+        dvec = vectorize(chunk["terms"])
+        dnorm = np.sqrt(sum(value * value for value in dvec.values()))
+        dot = sum(value * dvec.get(term, 0.0) for term, value in qvec.items())
+        score = dot / (qnorm * dnorm) if qnorm and dnorm else 0.0
+        ranked.append({key: chunk[key] for key in ("id", "source", "text")} | {"score": round(float(score), 5)})
+    ranked.sort(key=lambda item: item["score"], reverse=True)
+    selected = ranked[:top_k]
+    context = "\n\n".join(f"[{item['id']}] {item['text']}" for item in selected if item["score"] > 0)
+    return {
+        "query": query, "chunk_count": len(chunks),
+        "results": selected, "context": context,
+        "method": "Term Frequency–Inverse Document Frequency (TF-IDF) with cosine similarity",
+        "note": "This lab demonstrates the retrieval stage of RAG. It ranks supplied text chunks; it does not call an LLM or generate an answer."
+    }
