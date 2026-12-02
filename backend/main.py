@@ -16,6 +16,7 @@ from backend.auth import hash_password, verify_password, issue_token, read_token
 from transformer.semantic_rag import answer_with_semantic_rag
 from transformer.bpe import train_byte_bpe
 from transformer.tiny_gpt import train_tiny_gpt
+from transformer.vector_store import upsert_document, search_documents, delete_document
 
 from transformer.engine import (
     tokenize_text, build_attention_demo, math_calculation,
@@ -235,6 +236,21 @@ def authenticated_user(credentials: HTTPAuthorizationCredentials | None = Depend
 class ProgressRequest(BaseModel):
     lesson_id: str = Field(min_length=1, max_length=120)
     completed: bool
+
+class VectorUpsertRequest(BaseModel):
+    document_id: str = Field(min_length=1, max_length=120)
+    text: str = Field(min_length=1, max_length=12000)
+    vector: list[float] = Field(min_length=2, max_length=768)
+    metadata: dict = Field(default_factory=dict)
+
+
+class VectorSearchRequest(BaseModel):
+    vector: list[float] = Field(min_length=2, max_length=768)
+    top_k: int = Field(default=5, ge=1, le=10)
+
+
+class VectorDeleteRequest(BaseModel):
+    document_id: str = Field(min_length=1, max_length=120)
 
 
 @app.get("/")
@@ -480,6 +496,33 @@ def save_progress(request: ProgressRequest, user=Depends(authenticated_user)):
     connection.commit()
     connection.close()
     return {"lesson_id": request.lesson_id, "completed": request.completed}
+
+
+@app.post("/api/vector-store/upsert")
+def vector_store_upsert(request: VectorUpsertRequest, user=Depends(authenticated_user)):
+    if user is None:
+        raise HTTPException(status_code=401, detail="Sign in to store private vector documents.")
+    try:
+        return upsert_document(DB_PATH, user["id"], request.document_id, request.text, request.vector, request.metadata)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.post("/api/vector-store/search")
+def vector_store_search(request: VectorSearchRequest, user=Depends(authenticated_user)):
+    if user is None:
+        raise HTTPException(status_code=401, detail="Sign in to search your private vector documents.")
+    try:
+        return search_documents(DB_PATH, user["id"], request.vector, request.top_k)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.post("/api/vector-store/delete")
+def vector_store_delete(request: VectorDeleteRequest, user=Depends(authenticated_user)):
+    if user is None:
+        raise HTTPException(status_code=401, detail="Sign in to delete your private vector documents.")
+    return delete_document(DB_PATH, user["id"], request.document_id)
 
 
 @app.post("/api/chat")
