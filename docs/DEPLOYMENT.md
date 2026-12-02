@@ -15,6 +15,18 @@ The repository has a verified local development workflow and GitHub Actions chec
 7. In another terminal, run `cd frontend`, `npm install`, then `npm run dev`.
 8. Open the Vite URL, normally `http://localhost:5173`.
 
+## Docker Compose deployment
+
+The repository includes `Dockerfile.backend`, `Dockerfile.frontend`, `docker-compose.yml` and `deploy/nginx.conf`. The frontend container serves the built React application and proxies `/api` to FastAPI. The backend stores SQLite at `/data/learning_progress.sqlite3` in the persistent `studio_data` volume.
+
+1. Copy `.env.example` to `.env`.
+2. Set a private random `AUTH_SECRET` of at least 32 characters. Gemini credentials are optional.
+3. Run `docker compose up --build -d`.
+4. Open `http://localhost:8080`.
+5. Use `docker compose down` to stop; the named volume remains. Do not run `docker compose down -v` unless you intend to delete all persisted progress and vector documents.
+
+The compose file is a self-hosting baseline, not a managed public deployment. Put it behind HTTPS and configure edge rate limiting, backups, monitoring and secret management before exposing it to the internet. Docker image builds require additional disk space; use Codespaces if the local machine is storage-constrained.
+
 ## GitHub Codespaces
 
 - Run the backend and frontend in separate terminals.
