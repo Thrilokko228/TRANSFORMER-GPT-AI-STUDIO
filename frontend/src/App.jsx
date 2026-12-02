@@ -46,7 +46,8 @@ const lessons = [
   ["gpt", "GPT decoder-only architecture", "GPT Architecture"],
   ["deep-learning-xor", "Train a neural network on XOR", "Deep Learning"],
   ["embeddings-ppmi", "Build word embeddings from a corpus", "Embeddings Lab"],
-  ["generative-decoding", "Autoregressive generation and sampling", "Generative AI"]
+  ["generative-decoding", "Autoregressive generation and sampling", "Generative AI"],
+  ["rag-retrieval", "Retrieve relevant context for RAG", "RAG Lab"]
 ];
 
 async function api(path, options = {}) {
@@ -98,6 +99,11 @@ function App() {
   const [generationTopK, setGenerationTopK] = useState(5);
   const [generationTopP, setGenerationTopP] = useState(0.9);
   const [generationResult, setGenerationResult] = useState(null);
+  const [ragDocuments, setRagDocuments] = useState("Transformers use self-attention to build contextual token representations. Query, key and value matrices are computed from input representations.\nRetrieval augmented generation combines a retriever with a language model. The retriever searches a knowledge collection and returns relevant text chunks.\nA RAG pipeline commonly splits documents into chunks, creates embeddings, retrieves relevant passages, and supplies them as context to a generator.");
+  const [ragQuery, setRagQuery] = useState("How does retrieval augmented generation work?");
+  const [ragChunkSize, setRagChunkSize] = useState(40);
+  const [ragTopK, setRagTopK] = useState(3);
+  const [ragResult, setRagResult] = useState(null);
   const [messages, setMessages] = useState([]);
   const [message, setMessage] = useState("");
   const [level, setLevel] = useState("beginner");
@@ -144,6 +150,10 @@ function App() {
       const result = await api("/api/ml/linear-regression", { method: "POST", body: JSON.stringify({ x, y }) });
       setRegressionResult({ ...result, x, y });
     } catch (e) { setError(e.message || "Enter valid JSON arrays."); }
+  }
+  async function runRag() {
+    try { setError(""); setRagResult(null); const result = await api("/api/rag/retrieve", { method: "POST", body: JSON.stringify({ documents: ragDocuments, query: ragQuery, chunk_size: Number(ragChunkSize), top_k: Number(ragTopK) }) }); setRagResult(result); await markLesson("rag-retrieval", true); }
+    catch (e) { setError(e.message); }
   }
   async function runGeneration() {
     try { setError(""); setGenerationResult(null); const result = await api("/api/generative/bigram", { method: "POST", body: JSON.stringify({ corpus: generationCorpus, prompt: generationPrompt, max_tokens: Number(generationTokens), temperature: Number(generationTemperature), top_k: Number(generationTopK), top_p: Number(generationTopP), seed: 42 }) }); setGenerationResult(result); await markLesson("generative-decoding", true); }
@@ -206,7 +216,7 @@ function App() {
       <aside className="sidebar">
         <div className="brand"><div className="brand-mark"><BrainCircuit size={23}/></div><div><b>TRANSFORMER</b><span>GPT AI STUDIO</span></div></div>
         <div className="side-label">LEARNING WORKSPACE</div>
-        <nav>{nav.map(([name, Icon]) => <button key={name} className={page === name ? "nav-link active" : "nav-link"} onClick={() => navigate(name)}><Icon size={16}/><span>{name}</span>{["Python Lab","Artificial Intelligence","RAG Lab","AI Agents Lab"].includes(name) && <i className="soon-dot"/>}</button>)}</nav>
+        <nav>{nav.map(([name, Icon]) => <button key={name} className={page === name ? "nav-link active" : "nav-link"} onClick={() => navigate(name)}><Icon size={16}/><span>{name}</span>{["Python Lab","Artificial Intelligence","AI Agents Lab"].includes(name) && <i className="soon-dot"/>}</button>)}</nav>
         <div className="side-bottom"><span className={health === "Online" ? "status-dot" : "status-dot off"}/><span>Backend {health}</span><p>Learn it. Calculate it. Understand it.</p></div>
       </aside>
       <main className="main-area">
@@ -216,6 +226,7 @@ function App() {
 
           {page === "AI Foundations" && <FoundationsCourse completedIds={completedIds} markLesson={markLesson}/>}
           {page === "Deep Learning" && <DeepLearningLab epochs={xorEpochs} setEpochs={setXorEpochs} learningRate={xorLearningRate} setLearningRate={setXorLearningRate} result={xorResult} run={runXorTraining}/>}
+          {page === "RAG Lab" && <RAGLab documents={ragDocuments} setDocuments={setRagDocuments} query={ragQuery} setQuery={setRagQuery} chunkSize={ragChunkSize} setChunkSize={setRagChunkSize} topK={ragTopK} setTopK={setRagTopK} result={ragResult} run={runRag}/>}
           {page === "Generative AI" && <GenerativeAILab corpus={generationCorpus} setCorpus={setGenerationCorpus} prompt={generationPrompt} setPrompt={setGenerationPrompt} maxTokens={generationTokens} setMaxTokens={setGenerationTokens} temperature={generationTemperature} setTemperature={setGenerationTemperature} topK={generationTopK} setTopK={setGenerationTopK} topP={generationTopP} setTopP={setGenerationTopP} result={generationResult} run={runGeneration}/>}
           {page === "Embeddings Lab" && <EmbeddingsLab corpus={embeddingText} setCorpus={setEmbeddingText} windowSize={embeddingWindow} setWindowSize={setEmbeddingWindow} dimension={embeddingDimension} setDimension={setEmbeddingDimension} focusWord={embeddingFocus} setFocusWord={setEmbeddingFocus} result={embeddingResult} run={runEmbeddings}/>}
           {page === "Home" && <Home progressPercent={progressPercent} geminiReady={geminiReady} navigate={navigate} completed={completedIds.size}/>}
@@ -281,7 +292,7 @@ function App() {
           {page === "Settings" && <section><PageHeading eyebrow="APPLICATION STATUS" title="Settings" desc="Check backend connectivity and configure the tutor securely."/><div className="panel settings-panel"><div className="setting-row"><span>Backend status</span><b>{health}</b></div><div className="setting-row"><span>Gemini API</span><b>{geminiReady?"Configured":"Not configured"}</b></div><div className="setting-row"><span>Configured model</span><b>{model||"Unavailable"}</b></div><div className="setting-row"><span>Progress storage</span><b>SQLite on backend</b></div><p className="disclaimer"><LockKeyhole size={14}/> Add GEMINI_API_KEY only to the private backend .env file. Never place it in frontend source code or commit it to GitHub.</p></div></section>}
 
           {page==="Python Lab"&&<ComingSoon title="Python Lab" reason="A secure isolated execution sandbox is not configured in this repository. Running arbitrary Python inside the FastAPI process would be unsafe, so this module is intentionally not presented as working."/>}
-          {["Artificial Intelligence","RAG Lab","AI Agents Lab"].includes(page)&&<ComingSoon title={page} reason="This module is planned in the learning roadmap but its interactive lessons and experiments have not yet been implemented. It is intentionally marked incomplete rather than showing fake functionality."/>}
+          {["Python Lab","Artificial Intelligence","AI Agents Lab"].includes(page)&&<ComingSoon title={page} reason="This module is planned in the learning roadmap but its interactive lessons and experiments have not yet been implemented. It is intentionally marked incomplete rather than showing fake functionality."/>}
           <footer>TRANSFORMER GPT AI STUDIO <span>Educational calculations • Not a pretrained GPT model</span></footer>
         </div>
       </main>
@@ -366,6 +377,14 @@ function FoundationsCourse({completedIds,markLesson}) {
       <article className="panel foundation-content"><span className="eyebrow">LESSON {selected+1} OF {foundationLessons.length}</span><h2>{lesson.title}</h2><p className="foundation-goal">{lesson.goal}</p><div className="foundation-section"><h3>Explanation</h3><p>{lesson.body}</p></div><div className="foundation-example"><b>Example</b><p>{lesson.example}</p></div><div className="foundation-takeaway"><b>Remember</b><p>{lesson.takeaway}</p></div><div className="stage-controls"><button className="secondary" disabled={selected===0} onClick={()=>setSelected(i=>i-1)}>Previous lesson</button><button className={done?"secondary":"primary"} onClick={()=>markLesson(lesson.id,!done)}>{done?"Mark incomplete":"Mark lesson complete"}</button><button className="primary" disabled={selected===foundationLessons.length-1} onClick={()=>setSelected(i=>i+1)}>Next lesson <ChevronRight size={14}/></button></div><p className="disclaimer">Learning note: these lessons introduce core concepts. Later labs will provide hands-on experiments with real datasets and models.</p></article>
     </div>
   </section>;
+}
+
+function RAGLab({documents,setDocuments,query,setQuery,chunkSize,setChunkSize,topK,setTopK,result,run}) {
+  return <section><PageHeading eyebrow="RETRIEVAL AUGMENTED GENERATION · SEARCH STAGE" title="RAG Lab" desc="Add a small knowledge collection, ask a question, and inspect which text chunks a retrieval system selects as context."/><div className="panel lab-panel"><label className="embedding-corpus-label">Knowledge documents · separate paragraphs with new lines<textarea rows={8} value={documents} onChange={e=>setDocuments(e.target.value)}/></label><div className="rag-controls"><label>Question<input value={query} onChange={e=>setQuery(e.target.value)}/></label><label>Chunk size · words<input type="number" min="10" max="120" value={chunkSize} onChange={e=>setChunkSize(Math.max(10,Math.min(120,Number(e.target.value)||10)))}/></label><label>Top-k passages<input type="number" min="1" max="5" value={topK} onChange={e=>setTopK(Math.max(1,Math.min(5,Number(e.target.value)||1)))}/></label><button className="primary" onClick={run}>Retrieve context <Play size={14}/></button></div>{result&&<RAGResult data={result}/>}<div className="foundation-takeaway"><b>RAG pipeline</b><p>Documents → chunking → retrieval → context assembly → generation. This lab implements and visualizes retrieval and context assembly. A separate language model is needed for the final generated answer.</p></div><p className="disclaimer">Retrieval uses a transparent TF-IDF cosine-similarity baseline. It does not call an external service or an LLM.</p></div></section>;
+}
+
+function RAGResult({data}) {
+  return <div className="result-card"><div className="result-head"><h3>Retrieved passages</h3><span className="pill">{data.chunk_count} chunks indexed</span></div>{data.results.map((item,i)=><article className="rag-result-card" key={item.id}><div className="result-head"><b>{item.id} · Source {item.source}</b><span className="pill">Similarity {item.score.toFixed(4)}</span></div><p>{item.text}</p><div className="rag-score-track"><i style={{width:item.score*100+"%"}}/></div></article>)}<div className="matrix-section"><h3>Context sent to a generator</h3><pre className="rag-context">{data.context || "No matching terms were found. Try a different question or add relevant documents."}</pre></div><p className="muted">{data.note}</p></div>;
 }
 
 function GenerativeAILab({corpus,setCorpus,prompt,setPrompt,maxTokens,setMaxTokens,temperature,setTemperature,topK,setTopK,topP,setTopP,result,run}) {
