@@ -36,7 +36,7 @@ class PersistentVectorStoreTests(unittest.TestCase):
         self.assertFalse(delete_document(self.database, "user-a", "doc")["deleted"])
 
     def test_rejects_invalid_vectors_and_dimensions(self):
-        for vector in ([0, 0], [1, float("nan")], [1], [1, 2, 3]):
+        for vector in ([0, 0], [1, float("nan")], [1], [1] * 769):
             with self.subTest(vector=vector):
                 with self.assertRaises(ValueError):
                     upsert_document(self.database, "user-a", "doc", "Text", vector)
