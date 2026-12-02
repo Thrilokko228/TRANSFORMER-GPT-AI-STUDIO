@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 
 from transformer.engine import (
     tokenize_text, build_attention_demo, math_calculation,
-    causal_mask, sinusoidal_positions, fit_linear_regression, train_xor_network, build_ppmi_embeddings, generate_bigram_text, retrieve_rag_context, run_safe_agent,
+    causal_mask, sinusoidal_positions, fit_linear_regression, train_xor_network, build_ppmi_embeddings, generate_bigram_text, retrieve_rag_context, run_safe_agent, kmeans_clustering,
 )
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -67,6 +67,12 @@ class PositionRequest(BaseModel):
 class RegressionRequest(BaseModel):
     x: list[float] = Field(min_length=2, max_length=100)
     y: list[float] = Field(min_length=2, max_length=100)
+
+
+class KMeansRequest(BaseModel):
+    points: list[list[float]] = Field(min_length=4, max_length=100)
+    k: int = Field(default=3, ge=2, le=6)
+    max_iterations: int = Field(default=50, ge=1, le=100)
 
 
 class AgentRequest(BaseModel):
@@ -222,6 +228,14 @@ def rag_retrieve(request: RagRequest):
 def run_agent(request: AgentRequest):
     try:
         return run_safe_agent(request.task, request.tool, request.expression, request.text, request.documents, request.query)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.post("/api/ml/kmeans")
+def run_kmeans(request: KMeansRequest):
+    try:
+        return kmeans_clustering(request.points, request.k, request.max_iterations)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 

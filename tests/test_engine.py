@@ -3,7 +3,7 @@ import numpy as np
 
 from transformer.engine import (
     tokenize_text, stable_softmax, causal_mask,
-    sinusoidal_positions, build_attention_demo, math_calculation, fit_linear_regression, train_xor_network, build_ppmi_embeddings, generate_bigram_text, retrieve_rag_context, run_safe_agent, _safe_numeric_expression,
+    sinusoidal_positions, build_attention_demo, math_calculation, fit_linear_regression, train_xor_network, build_ppmi_embeddings, generate_bigram_text, retrieve_rag_context, run_safe_agent, _safe_numeric_expression, kmeans_clustering,
 )
 
 
@@ -42,6 +42,20 @@ class TransformerEngineTests(unittest.TestCase):
     def test_linear_regression_rejects_constant_x(self):
         with self.assertRaises(ValueError):
             fit_linear_regression([2, 2, 2], [1, 2, 3])
+
+    def test_kmeans_finds_two_separated_clusters(self):
+        points = [[0, 0], [0, 1], [1, 0], [10, 10], [10, 11], [11, 10]]
+        result = kmeans_clustering(points, k=2, max_iterations=50, seed=42)
+        self.assertEqual(len(result["centroids"]), 2)
+        self.assertEqual(len(result["labels"]), 6)
+        centers = sorted(result["centroids"], key=lambda point: point[0])
+        self.assertLess(centers[0][0], 2)
+        self.assertGreater(centers[1][0], 9)
+        self.assertGreaterEqual(result["inertia"], 0)
+
+    def test_kmeans_rejects_non_2d_points(self):
+        with self.assertRaises(ValueError):
+            kmeans_clustering([[1, 2, 3], [2, 3, 4], [3, 4, 5], [4, 5, 6]], 2)
 
     def test_safe_agent_calculator_and_verification(self):
         result = run_safe_agent("Calculate this", "calculator", expression="2 + 3 * 4")
