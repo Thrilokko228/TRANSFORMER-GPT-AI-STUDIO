@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 
 from transformer.engine import (
     tokenize_text, build_attention_demo, math_calculation,
-    causal_mask, sinusoidal_positions, fit_linear_regression, train_xor_network, build_ppmi_embeddings, generate_bigram_text,
+    causal_mask, sinusoidal_positions, fit_linear_regression, train_xor_network, build_ppmi_embeddings, generate_bigram_text, retrieve_rag_context,
 )
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -67,6 +67,13 @@ class PositionRequest(BaseModel):
 class RegressionRequest(BaseModel):
     x: list[float] = Field(min_length=2, max_length=100)
     y: list[float] = Field(min_length=2, max_length=100)
+
+
+class RagRequest(BaseModel):
+    documents: str = Field(min_length=10, max_length=12000)
+    query: str = Field(min_length=1, max_length=1000)
+    chunk_size: int = Field(default=40, ge=10, le=120)
+    top_k: int = Field(default=3, ge=1, le=5)
 
 
 class GenerationRequest(BaseModel):
@@ -190,6 +197,14 @@ def ppmi_embeddings(request: EmbeddingRequest):
 def generate_bigram(request: GenerationRequest):
     try:
         return generate_bigram_text(request.corpus, request.prompt, request.max_tokens, request.temperature, request.top_k, request.top_p, request.seed)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.post("/api/rag/retrieve")
+def rag_retrieve(request: RagRequest):
+    try:
+        return retrieve_rag_context(request.documents, request.query, request.chunk_size, request.top_k)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
