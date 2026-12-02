@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 
 from transformer.engine import (
     tokenize_text, build_attention_demo, math_calculation,
-    causal_mask, sinusoidal_positions,
+    causal_mask, sinusoidal_positions, fit_linear_regression,
 )
 
 ROOT = Path(__file__).resolve().parent.parent
