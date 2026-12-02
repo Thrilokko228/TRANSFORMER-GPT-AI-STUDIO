@@ -1,121 +1,133 @@
 # Transformer GPT AI Studio
 
-An interactive AI/ML learning workspace built with React, Vite, FastAPI and NumPy. The current implementation focuses on real educational calculations and an honest learning roadmap.
+An interactive AI and machine-learning learning workspace built with React, Vite, FastAPI and NumPy. It teaches core concepts through inspectable diagrams and small numerical experiments.
 
-## Implemented now
+## Learning modules
 
-- Responsive learning dashboard and navigation.
-- Six-lesson Artificial Intelligence concepts course covering search, knowledge representation, reasoning, planning and perception.
-- Deep Learning architecture explorer covering ANN/MLP, CNN, RNN, LSTM, GRU, autoencoders, GANs and diffusion, alongside the trained XOR network experiment.
-- Six-lesson AI Foundations course covering AI/ML/DL, learning paradigms, workflow, evaluation and responsible AI, with saved lesson completion.
-- Connected 14-stage Transformer learning pipeline with selectable stages.
-- Educational regex tokenizer with token IDs and vocabulary (not GPT BPE).
-- Reproducible numerical scaled dot-product attention: Q, K, V, scores, softmax weights and output.
-- Optional causal mask in the attention calculation.
-- NumPy Mathematics Lab: softmax, dot product, cosine similarity, transpose and matrix multiplication.
-- Python Lab: six curated beginner examples for variables, lists, dictionaries, functions, conditions and exception handling, with expected outputs (no arbitrary code execution).
-- Expanded assessment bank with 18 questions across AI, ML, DL, Transformers, embeddings, generation, RAG and agents.
-- Interactive AI Agents Lab: a bounded tool-calling workflow with auto tool selection, safe arithmetic, text inspection, supplied-document retrieval and an inspectable Plan/Act/Observe/Verify trace.
-- Interactive RAG Lab: split supplied knowledge text into chunks, rank passages with TF-IDF cosine similarity, and assemble a grounded context pack for a downstream generator.
-- Interactive Generative AI Lab: train a tiny word-level bigram language model on a supplied corpus and inspect autoregressive sampling with temperature, top-k and top-p controls.
-- Interactive Embeddings Lab: build corpus-based word vectors using co-occurrence counts, PPMI and truncated SVD; inspect vectors and cosine-similarity neighbors.
-- Interactive Deep Learning Lab: a deterministic 2-4-1 sigmoid MLP trained on XOR with NumPy backpropagation, configurable epochs and learning rate, loss curve, activations and predictions.
-- Interactive Machine Learning Lab: fit one-feature linear regression and run k-means clustering with centroid plots, cluster labels and inertia history.
-- Interactive Machine Learning Lab: one-feature linear regression fitted with NumPy least squares, prediction table, residuals, MAE, MSE, R² and fitted-line plot.
-- Causal mask generator and sinusoidal positional-encoding API.
-- GPT / BERT / encoder-decoder architecture comparison.
-- Gemini tutor API with conversation context and beginner/intermediate/advanced level.
-- Quiz scoring with answer explanations.
-- SQLite-backed lesson completion tracking.
-- Explicit not-implemented labels for modules that do not yet have real functionality.
+- **AI Foundations:** six lessons covering AI vs ML vs DL, learning paradigms, ML workflow, evaluation and responsible AI.
+- **Artificial Intelligence:** six lessons covering search, knowledge representation, reasoning, planning, perception and limitations.
+- **Python Lab:** six curated beginner examples with explanations and expected output. It does not execute arbitrary submitted code.
+- **Mathematics Lab:** softmax, dot product, cosine similarity, transpose and matrix multiplication.
+- **Machine Learning:** least-squares linear regression and k-means clustering with scatter plots, centroids and inertia.
+- **Deep Learning:** a NumPy 2-4-1 sigmoid network trained on XOR with backpropagation, plus conceptual ANN, CNN, RNN, LSTM, GRU, autoencoder, GAN and diffusion architecture explorers.
+- **Transformer Lab:** a 14-stage processing pipeline, educational tokenizer, scaled dot-product attention, causal mask and sinusoidal positional encoding.
+- **Architecture Visualizer:** encoder-only, decoder-only and encoder-decoder model flows.
+- **Embeddings Lab:** corpus-based co-occurrence vectors using PPMI and truncated SVD, with cosine-similarity neighbours.
+- **Generative AI Lab:** a tiny word-level bigram model with autoregressive sampling, temperature, top-k and top-p controls.
+- **RAG Lab:** document chunking, TF-IDF retrieval, ranked passages and context assembly.
+- **AI Agents Lab:** a bounded tool-calling workflow with safe arithmetic, text inspection, document retrieval and a visible Plan/Act/Observe/Verify trace.
+- **Assessments:** 18 questions across AI, ML, DL, Transformers, embeddings, generation, RAG and agents.
+- **AI Tutor:** optional Gemini-powered tutoring using a server-side API key.
+- **Learning Progress:** lesson completion stored in SQLite.
 
 ## Important educational limits
 
-The project does **not** contain pretrained GPT weights and does not perform real GPT text generation. The attention engine uses seeded random demonstration projections: its matrix operations are real and reproducible, but the weights are not learned. The tokenizer is a regex teaching example, not GPT's BPE tokenizer.
+This repository is an educational studio, not a pretrained GPT implementation.
 
-The Python Lab is intentionally not enabled. Secure arbitrary Python execution requires an isolated sandbox with process, memory, time, filesystem and network restrictions. Do not run submitted code directly inside the FastAPI process.
-
-The Machine Learning, Deep Learning, Embeddings, RAG and AI Agents modules are roadmap items until their actual experiments are implemented. They are not represented as completed features.
+- The Transformer attention demonstration uses deterministic random projection matrices. Its matrix calculations are real, but those weights are not learned.
+- The tokenizer is a transparent regex teaching tokenizer, not GPT's BPE tokenizer.
+- The Generative AI Lab trains a small word-level bigram model on the supplied corpus. It is not an LLM and does not have GPT capabilities.
+- The Embeddings Lab uses count-based PPMI + SVD, not pretrained Word2Vec, GloVe or FastText.
+- The RAG Lab implements a lightweight TF-IDF retrieval baseline and context assembly. It does not call an LLM to generate a final answer or use a vector database.
+- The AI Agents Lab is a deterministic simulator with an allowlist of tools. It is not an autonomous LLM agent.
+- CNN/RNN/LSTM/GRU/autoencoder/GAN/diffusion pages are conceptual architecture explainers; only the XOR MLP is trained numerically in the current Deep Learning Lab.
+- The Python Lab displays curated examples and expected outputs. Arbitrary code execution is intentionally disabled.
 
 ## Requirements
 
 - Python 3.11+
-- Node.js 20+ recommended
-- A Google AI Studio API key only if you want to use the live AI Tutor. Provider quotas and availability can change.
+- Node.js 20+
+- Optional Gemini API key for the live tutor
 
-## Backend setup
+## Local setup — Windows PowerShell
 
 From the repository root:
 
-### Windows PowerShell
-
-~~~powershell
+```powershell
 py -3.11 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 Copy-Item .env.example .env
-~~~
+```
 
-Edit .env and set GEMINI_API_KEY. Keep .env private and never commit it.
+Open `.env` and add your Gemini key if you want the AI Tutor:
 
-Start FastAPI:
+```env
+GEMINI_API_KEY=your_private_key
+GEMINI_MODEL=gemini-3.5-flash-lite
+```
 
-~~~powershell
+Never commit `.env` or expose the key in frontend code.
+
+Start the backend:
+
+```powershell
 python -m uvicorn backend.main:app --host 0.0.0.0 --port 8000 --reload
-~~~
-
-Health endpoint: http://127.0.0.1:8000/api/health  
-API documentation: http://127.0.0.1:8000/docs
-
-## Frontend setup
+```
 
 Open a second terminal:
 
-~~~powershell
+```powershell
 cd frontend
 npm install
 npm run dev
-~~~
+```
 
-Vite uses a proxy for /api requests to the backend on port 8000. In GitHub Codespaces, forward ports 5173 and 8000; the frontend calls relative API routes, not a hardcoded browser localhost URL.
+Open the Vite URL printed in the terminal (normally http://localhost:5173). The Vite development server proxies `/api` requests to FastAPI on port 8000.
 
-Production build:
+## GitHub Codespaces
 
-~~~powershell
-npm run build
-~~~
+1. Open the repository in a Codespace.
+2. Start FastAPI on port 8000 from the repository root.
+3. Start Vite on port 5173 from the `frontend` directory.
+4. Forward both ports. Open the forwarded port 5173 URL for the UI.
+5. Keep the backend port private unless you have a specific reason to expose it.
 
-## Numerical API examples
+The frontend uses relative `/api` requests. In production, configure a same-origin reverse proxy from `/api` to FastAPI or explicitly configure a trusted API base URL.
 
-- POST /api/tokenize — JSON body: {"text": "hello, Transformer!"}
-- POST /api/attention — JSON body: {"text": "the animal was tired", "causal": true}
-- POST /api/math — JSON body: {"operation": "softmax", "values": [2, 1, 0.1]}
-- POST /api/causal-mask — JSON body: {"sequence_length": 5}
-- POST /api/positional-encoding — JSON body: {"sequence_length": 4, "dimension": 8}
-- POST /api/ml/linear-regression — JSON body: {"x": [1, 2, 3], "y": [2, 4, 6]}
-- GET /api/quiz
-- GET /api/progress, POST /api/progress
+## API endpoints
 
-Progress is stored in learning_progress.sqlite3 beside the backend. It is local to the machine/container running FastAPI.
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/api/health` | Health check |
+| GET | `/api/system/status` | Backend and tutor status |
+| POST | `/api/tokenize` | Educational regex tokenization |
+| POST | `/api/attention` | Numerical attention demonstration |
+| POST | `/api/math` | Mathematics operations |
+| POST | `/api/causal-mask` | Causal mask matrix |
+| POST | `/api/positional-encoding` | Sinusoidal positional matrix |
+| POST | `/api/ml/linear-regression` | Least-squares regression |
+| POST | `/api/ml/kmeans` | K-means clustering |
+| POST | `/api/deep-learning/xor` | Train the XOR MLP |
+| POST | `/api/embeddings/ppmi` | PPMI + SVD word vectors |
+| POST | `/api/generative/bigram` | Bigram text sampling |
+| POST | `/api/rag/retrieve` | TF-IDF passage retrieval |
+| POST | `/api/agents/run` | Safe allowlisted tool workflow |
+| GET | `/api/quiz` | Quiz question bank |
+| GET / POST | `/api/progress` | Read and save lesson progress |
+| POST | `/api/chat` | Optional Gemini tutor |
+
+Interactive request schemas are available at `/docs` while FastAPI is running.
 
 ## Testing
 
-Run the lightweight engine tests from the repository root:
+From the repository root:
 
-~~~powershell
+```powershell
 python -m unittest discover -s tests -v
-~~~
+```
 
-Run the frontend production build from frontend:
+From `frontend`:
 
-~~~powershell
+```powershell
+npm install
 npm run build
-~~~
+```
 
-## Security
+GitHub Actions runs the backend numerical tests and frontend production build on pull requests and pushes to `main`.
 
-- Keep GEMINI_API_KEY in the backend .env only.
-- Do not expose the database port.
-- Do not execute arbitrary user code in the FastAPI process.
-- Use HTTPS and appropriate authentication before deploying this as a multi-user service.
-- CORS is permissive for the learning/demo setup; restrict origins before public production deployment.
+## Deployment and security
+
+Read [Deployment Guide](docs/DEPLOYMENT.md), [Architecture](docs/ARCHITECTURE.md) and [Learning Roadmap](docs/LEARNING_ROADMAP.md).
+
+The current app is a single-user educational/demo foundation. Before exposing it publicly, add authentication and authorization, rate limits, restrictive CORS, HTTPS, persistent database backups and operational monitoring. Do not expose an unauthenticated API or the SQLite database to the public internet.
