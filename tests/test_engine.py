@@ -3,7 +3,7 @@ import numpy as np
 
 from transformer.engine import (
     tokenize_text, stable_softmax, causal_mask,
-    sinusoidal_positions, build_attention_demo, math_calculation, fit_linear_regression, train_xor_network, build_ppmi_embeddings,
+    sinusoidal_positions, build_attention_demo, math_calculation, fit_linear_regression, train_xor_network, build_ppmi_embeddings, generate_bigram_text,
 )
 
 
@@ -42,6 +42,18 @@ class TransformerEngineTests(unittest.TestCase):
     def test_linear_regression_rejects_constant_x(self):
         with self.assertRaises(ValueError):
             fit_linear_regression([2, 2, 2], [1, 2, 3])
+
+    def test_bigram_generator_is_reproducible(self):
+        corpus = "the cat sat on the mat the cat ate fish the dog sat on the rug the dog ate food"
+        result = generate_bigram_text(corpus, "the cat", max_tokens=12, seed=9)
+        again = generate_bigram_text(corpus, "the cat", max_tokens=12, seed=9)
+        self.assertEqual(result["generated_tokens"], again["generated_tokens"])
+        self.assertEqual(len(result["steps"]), 12)
+        self.assertTrue(result["generated_text"].startswith("the cat"))
+
+    def test_bigram_generator_rejects_unknown_prompt(self):
+        with self.assertRaises(ValueError):
+            generate_bigram_text("the cat sat on the mat the dog sat", "unknown")
 
     def test_ppmi_embeddings_return_vectors_and_neighbors(self):
         result = build_ppmi_embeddings("cat likes milk cat likes fish dog likes milk dog likes fish", 2, 4, "cat")

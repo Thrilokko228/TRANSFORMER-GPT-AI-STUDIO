@@ -274,3 +274,76 @@ def build_ppmi_embeddings(text: str, window_size: int = 2, dimension: int = 8, f
         "method": "Positive Pointwise Mutual Information (PPMI) + truncated Singular Value Decomposition (SVD)",
         "note": "These are corpus-trained count-based distributional vectors. This lab is not Word2Vec, GloVe, FastText or a pretrained embedding model."
     }
+
+
+def generate_bigram_text(corpus: str, prompt: str, max_tokens: int = 20, temperature: float = 1.0, top_k: int = 5, top_p: float = 0.9, seed: int = 42) -> dict:
+    """Train a tiny word-level bigram model and sample tokens with top-k/top-p."""
+    if not isinstance(corpus, str) or len(corpus) > 5000:
+        raise ValueError("Training corpus must contain at most 5000 characters.")
+    if not isinstance(prompt, str) or not prompt.strip():
+        raise ValueError("Enter a prompt using words from the training corpus.")
+    if not 1 <= max_tokens <= 50 or not 1 <= top_k <= 20:
+        raise ValueError("Generate 1-50 tokens and use top-k between 1 and 20.")
+    if not np.isfinite(temperature) or not 0.1 <= temperature <= 2.5:
+        raise ValueError("Temperature must be between 0.1 and 2.5.")
+    if not np.isfinite(top_p) or not 0.1 <= top_p <= 1.0:
+        raise ValueError("Top-p must be between 0.1 and 1.0.")
+    tokenize = lambda value: re.findall(r"\w+|[^\w\s]", value.lower(), flags=re.UNICODE)
+    training_tokens = tokenize(corpus)
+    prompt_tokens = tokenize(prompt)
+    if len(training_tokens) < 8:
+        raise ValueError("Training corpus must contain at least eight tokens.")
+    if not prompt_tokens:
+        raise ValueError("Prompt must contain at least one recognizable token.")
+    vocabulary = list(dict.fromkeys(training_tokens))
+    if len(vocabulary) < 3 or len(vocabulary) > 100:
+        raise ValueError("Corpus must contain between 3 and 100 unique tokens.")
+    index = {token: i for i, token in enumerate(vocabulary)}
+    if prompt_tokens[-1] not in index:
+        raise ValueError("The final prompt token must appear in the training corpus.")
+    transitions = np.zeros((len(vocabulary), len(vocabulary)), dtype=float)
+    for left, right in zip(training_tokens, training_tokens[1:]):
+        transitions[index[left], index[right]] += 1.0
+    unigram = np.bincount([index[token] for token in training_tokens], minlength=len(vocabulary)).astype(float)
+    rng = np.random.default_rng(seed)
+    generated = list(prompt_tokens)
+    steps = []
+    current = prompt_tokens[-1]
+    for step in range(1, max_tokens + 1):
+        counts = transitions[index[current]].copy()
+        if not np.any(counts):
+            counts = unigram.copy()
+        probabilities = (counts + 0.05) / (np.sum(counts) + 0.05 * len(counts))
+        logits = np.log(np.maximum(probabilities, 1e-12)) / temperature
+        scaled = stable_softmax(logits)
+        order = np.argsort(scaled)[::-1]
+        keep = order[:min(top_k, len(order))]
+        filtered = np.zeros_like(scaled)
+        filtered[keep] = scaled[keep]
+        filtered /= np.sum(filtered)
+        sorted_indices = np.argsort(filtered)[::-1]
+        cumulative = np.cumsum(filtered[sorted_indices])
+        cutoff = int(np.searchsorted(cumulative, top_p, side="left")) + 1
+        nucleus = sorted_indices[:max(1, cutoff)]
+        nucleus_probs = np.zeros_like(filtered)
+        nucleus_probs[nucleus] = filtered[nucleus]
+        nucleus_probs /= np.sum(nucleus_probs)
+        chosen_index = int(rng.choice(len(vocabulary), p=nucleus_probs))
+        chosen = vocabulary[chosen_index]
+        candidates = [{ "token": vocabulary[i], "probability": round(float(nucleus_probs[i]), 5) } for i in np.argsort(nucleus_probs)[::-1][:5] if nucleus_probs[i] > 0]
+        steps.append({ "step": step, "context": current, "chosen": chosen, "candidates": candidates })
+        generated.append(chosen)
+        current = chosen
+    generated_text = " ".join(generated)
+    for punctuation in [".", ",", "!", "?", ";", ":", ")"]:
+        generated_text = generated_text.replace(" " + punctuation, punctuation)
+    generated_text = generated_text.replace("( ", "(")
+    return {
+        "generated_text": generated_text,
+        "generated_tokens": generated,
+        "steps": steps,
+        "vocabulary_size": len(vocabulary),
+        "training_token_count": len(training_tokens),
+        "settings": { "max_tokens": max_tokens, "temperature": temperature, "top_k": top_k, "top_p": top_p, "seed": seed },
+        "note": "This is a tiny word-level bigram model trained from the supplied corpus. It demonstrates autoregressive sampling and decoding controls; it is not an LLM or pretrained GPT model."
+    }

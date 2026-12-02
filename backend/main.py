@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 
 from transformer.engine import (
     tokenize_text, build_attention_demo, math_calculation,
-    causal_mask, sinusoidal_positions, fit_linear_regression, train_xor_network, build_ppmi_embeddings,
+    causal_mask, sinusoidal_positions, fit_linear_regression, train_xor_network, build_ppmi_embeddings, generate_bigram_text,
 )
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -67,6 +67,16 @@ class PositionRequest(BaseModel):
 class RegressionRequest(BaseModel):
     x: list[float] = Field(min_length=2, max_length=100)
     y: list[float] = Field(min_length=2, max_length=100)
+
+
+class GenerationRequest(BaseModel):
+    corpus: str = Field(min_length=8, max_length=5000)
+    prompt: str = Field(min_length=1, max_length=300)
+    max_tokens: int = Field(default=20, ge=1, le=50)
+    temperature: float = Field(default=1.0, ge=0.1, le=2.5)
+    top_k: int = Field(default=5, ge=1, le=20)
+    top_p: float = Field(default=0.9, ge=0.1, le=1.0)
+    seed: int = Field(default=42, ge=0, le=1000000)
 
 
 class EmbeddingRequest(BaseModel):
@@ -172,6 +182,14 @@ def train_xor(request: XorTrainingRequest):
 def ppmi_embeddings(request: EmbeddingRequest):
     try:
         return build_ppmi_embeddings(request.text, request.window_size, request.dimension, request.focus_word)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.post("/api/generative/bigram")
+def generate_bigram(request: GenerationRequest):
+    try:
+        return generate_bigram_text(request.corpus, request.prompt, request.max_tokens, request.temperature, request.top_k, request.top_p, request.seed)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
