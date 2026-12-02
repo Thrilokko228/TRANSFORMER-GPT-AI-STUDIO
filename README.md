@@ -9,7 +9,7 @@ An interactive AI and machine-learning learning workspace built with React, Vite
 - **Python Lab:** six curated beginner examples with explanations and expected output. It does not execute arbitrary submitted code.
 - **Mathematics Lab:** six foundations topics covering tensors, matrices, dot products, cosine similarity, softmax, gradients and gradient descent, alongside live NumPy calculations.
 - **Machine Learning:** least-squares linear regression, two-feature logistic classification with a decision-boundary plot, and k-means clustering with scatter plots, centroids and inertia.
-- **Deep Learning:** a NumPy 2-4-1 sigmoid MLP trained on XOR and a tiny CNN trained on synthetic 4×4 horizontal-vs-vertical image patterns, plus a vanilla RNN and a trainable LSTM with gated memory trained through backpropagation through time, plus a trainable compact autoencoder, plus conceptual ANN, LSTM, GRU, GAN and diffusion architecture explorers.
+- **Deep Learning:** a NumPy 2-4-1 sigmoid MLP trained on XOR and a tiny CNN trained on synthetic 4×4 horizontal-vs-vertical image patterns, plus a vanilla RNN and trainable LSTM and GRU gated sequence models trained through backpropagation through time, plus a trainable compact autoencoder, plus conceptual ANN, LSTM, GRU, GAN and diffusion architecture explorers.
 - **Transformer Lab:** a 14-stage processing pipeline, regex tokenizer, corpus-trained byte-level BPE tokenizer with merge trace and UTF-8 round-trip check, scaled dot-product attention, causal mask and sinusoidal positional encoding.
 - **Architecture Visualizer:** encoder-only, decoder-only and encoder-decoder model flows.
 - **Embeddings Lab:** corpus-based co-occurrence vectors using PPMI and truncated SVD, with cosine-similarity neighbours.
@@ -31,7 +31,7 @@ This repository is an educational studio, not a pretrained GPT implementation.
 - The Embeddings Lab uses count-based PPMI + SVD, not pretrained Word2Vec, GloVe or FastText.
 - The RAG Lab offers a local TF-IDF baseline and an optional Gemini-backed semantic path using `gemini-embedding-001` plus a Gemini answer model. Semantic RAG vectors are computed per request; the separate authenticated SQLite vector store persists user-supplied embeddings for small collections, but is not a persistent FAISS/Chroma index. Source IDs are surfaced and unknown IDs are flagged, but generated claims still require human verification.
 - The deterministic AI Agents Lab remains available without a provider key. Optional Gemini mode is a bounded LLM tool-calling agent limited to three local tools and three tool rounds; it is not a general autonomous agent and cannot execute arbitrary code or external side effects.
-- The CNN, vanilla RNN and compact autoencoder have real numerical training tasks. Their datasets are intentionally tiny and synthetic: 4×4 image patterns, short binary sequences and correlated four-feature samples. GRU, GAN and diffusion remain conceptual architecture explainers; these labs are not general-purpose pretrained models.
+- The CNN, vanilla RNN and compact autoencoder have real numerical training tasks. Their datasets are intentionally tiny and synthetic: 4×4 image patterns, short binary sequences and correlated four-feature samples. GAN and diffusion remain conceptual architecture explainers; these labs are not general-purpose pretrained models.
 - The Python Lab displays curated examples and expected outputs. Arbitrary code execution is intentionally disabled.
 
 ## Requirements
