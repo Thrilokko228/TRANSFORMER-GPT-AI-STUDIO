@@ -5,7 +5,7 @@
 - AI Foundations and core Artificial Intelligence concepts courses.
 - Python fundamentals examples with expected outputs (no arbitrary execution).
 - Mathematics operations.
-- Supervised linear regression and unsupervised k-means.
+- Supervised linear regression and logistic classification, plus unsupervised k-means.
 - Deep-learning XOR MLP training with backpropagation.
 - Conceptual ANN, CNN, RNN, LSTM, GRU, autoencoder, GAN and diffusion architecture explorer.
 - Transformer processing pipeline, attention demonstration, causal masking and sinusoidal positions.
