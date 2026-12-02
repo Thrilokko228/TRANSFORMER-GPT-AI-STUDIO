@@ -25,7 +25,7 @@ const stages = [
 const nav = [
   ["Home", Activity], ["AI Foundations", BookOpen], ["Mathematics Lab", Calculator],
   ["Python Lab", Code2], ["Artificial Intelligence", BrainCircuit],
-  ["Machine Learning", Gauge], ["Deep Learning", Layers3], ["Generative AI", Sparkles], ["Diffusion Lab", Waves],
+  ["Machine Learning", Gauge], ["Deep Learning", Layers3], ["Generative AI", Sparkles], ["Diffusion Lab", Waves], ["GAN Lab", Layers3],
   ["Transformer Lab", Network], ["Tokenizer Lab", ScanText], ["Attention Visualizer", Activity], ["Causal Mask Lab", Grid3X3], ["Positional Encoding Lab", Waves], ["GPT Architecture", BrainCircuit], ["Architecture Visualizer", Network],
   ["Embeddings Lab", ScanText], ["RAG Lab", Database], ["AI Agents Lab", Bot],
   ["AI Tutor", MessageSquare], ["Quizzes and Assessments", GraduationCap],
@@ -50,6 +50,7 @@ const lessons = [
   ["deep-learning-lstm", "Train a long short-term memory network", "Deep Learning"],
   ["deep-learning-gru", "Train a gated recurrent unit network", "Deep Learning"],
   ["diffusion-forward", "Explore the diffusion forward noising process", "Generative AI"],
+  ["gan-toy", "Train a toy generative adversarial network", "Generative AI"],
   ["deep-learning-autoencoder", "Train an autoencoder", "Deep Learning"],
   ["embeddings-ppmi", "Build word embeddings from a corpus", "Embeddings Lab"],
   ["generative-decoding", "Autoregressive generation and sampling", "Generative AI"],
@@ -339,6 +340,7 @@ A RAG pipeline commonly splits documents into chunks, creates embeddings, retrie
           {page === "AI Agents Lab" && <AgentLab task={agentTask} setTask={setAgentTask} tool={agentTool} setTool={setAgentTool} expression={agentExpression} setExpression={setAgentExpression} text={agentText} setText={setAgentText} documents={agentDocuments} setDocuments={setAgentDocuments} query={agentQuery} setQuery={setAgentQuery} result={agentResult} run={runAgent}/>}
           {page === "RAG Lab" && <RAGLab documents={ragDocuments} setDocuments={setRagDocuments} query={ragQuery} setQuery={setRagQuery} chunkSize={ragChunkSize} setChunkSize={setRagChunkSize} topK={ragTopK} setTopK={setRagTopK} result={ragResult} run={runRag} semanticResult={semanticRagResult} runSemantic={runSemanticRag}/>}
           {page === "Diffusion Lab" && <DiffusionLab markLesson={markLesson}/>}
+          {page === "GAN Lab" && <GANLab markLesson={markLesson}/>}
           {page === "Generative AI" && <GenerativeAILab corpus={generationCorpus} setCorpus={setGenerationCorpus} prompt={generationPrompt} setPrompt={setGenerationPrompt} maxTokens={generationTokens} setMaxTokens={setGenerationTokens} temperature={generationTemperature} setTemperature={setGenerationTemperature} topK={generationTopK} setTopK={setGenerationTopK} topP={generationTopP} setTopP={setGenerationTopP} result={generationResult} run={runGeneration} tinySteps={tinyGptSteps} setTinySteps={setTinyGptSteps} tinyResult={tinyGptResult} runTinyGPT={runTinyGPT}/>}
           {page === "Embeddings Lab" && <EmbeddingsLab corpus={embeddingText} setCorpus={setEmbeddingText} windowSize={embeddingWindow} setWindowSize={setEmbeddingWindow} dimension={embeddingDimension} setDimension={setEmbeddingDimension} focusWord={embeddingFocus} setFocusWord={setEmbeddingFocus} result={embeddingResult} run={runEmbeddings}/>}
           {page === "Home" && <Home progressPercent={progressPercent} geminiReady={geminiReady} navigate={navigate} completed={completedIds.size}/>}
@@ -635,6 +637,28 @@ function GenerationResult({data}) {
   return <div className="result-card"><span className="eyebrow">GENERATED OUTPUT</span><div className="generated-text">{data.generated_text}</div><div className="attention-focus-grid"><div className="attention-focus-card"><small>VOCABULARY</small><h3>{data.vocabulary_size}</h3><p>Unique training tokens</p></div><div className="attention-focus-card"><small>TEMPERATURE</small><h3>{data.settings.temperature.toFixed(2)}</h3><p>Sampling randomness</p></div><div className="attention-focus-card"><small>GENERATED</small><h3>{data.settings.max_tokens}</h3><p>New tokens sampled</p></div></div><h3>Step-by-step token sampling</h3><div className="generation-steps">{data.steps.map(step=><article key={step.step} className="generation-step"><div><small>STEP {step.step} · CONTEXT: {step.context}</small><b>Selected: {step.chosen}</b></div><div className="generation-candidates">{step.candidates.map(candidate=><span key={candidate.token}>{candidate.token} <b>{(candidate.probability*100).toFixed(1)}%</b></span>)}</div></article>)}</div><p className="muted">{data.note}</p></div>;
 }
 
+
+
+function GANLab({markLesson}) {
+  const [steps,setSteps]=useState(2000);
+  const [batchSize,setBatchSize]=useState(64);
+  const [learningRate,setLearningRate]=useState(0.005);
+  const [result,setResult]=useState(null);
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState("");
+  async function train(){
+    setBusy(true);setError("");setResult(null);
+    try{
+      const data=await api("/api/generative/toy-gan",{method:"POST",body:JSON.stringify({
+        steps:Number(steps),batch_size:Number(batchSize),learning_rate:Number(learningRate),seed:42
+      })});
+      setResult(data);
+      await markLesson("gan-toy",true);
+    }catch(e){setError(e.message);}
+    finally{setBusy(false);}
+  }
+  return <section><PageHeading eyebrow="GENERATIVE MODELS · ADVERSARIAL TRAINING" title="Toy GAN Lab" desc="Train a small generator and discriminator that compete to match a one-dimensional synthetic data distribution."/><div className="panel lab-panel"><div className="architecture-intro"><div><span className="eyebrow">THE ADVERSARIAL GAME</span><h2>Generator vs Discriminator</h2><p>The generator transforms random noise into samples. The discriminator tries to distinguish generated samples from real samples. Both models update against each other.</p></div><span className="pill">1D GAUSSIAN DEMO</span></div><div className="attention-focus-grid"><div className="attention-focus-card"><small>GENERATOR G</small><h3>Noise → sample</h3><p>Learned scale and bias</p></div><div className="attention-focus-card"><small>DISCRIMINATOR D</small><h3>Real / fake</h3><p>Quadratic-logit classifier</p></div><div className="attention-focus-card"><small>OBJECTIVE</small><h3>Adversarial loss</h3><p>G tries to fool D</p></div></div><div className="deep-controls"><label>Training steps<input type="number" min="100" max="5000" step="100" value={steps} onChange={e=>setSteps(Math.max(100,Math.min(5000,Number(e.target.value)||100)))}/></label><label>Batch size<input type="number" min="8" max="256" step="8" value={batchSize} onChange={e=>setBatchSize(Math.max(8,Math.min(256,Number(e.target.value)||8)))}/></label><label>Learning rate<input type="number" min="0.0001" max="0.05" step="0.001" value={learningRate} onChange={e=>setLearningRate(Math.max(0.0001,Math.min(0.05,Number(e.target.value)||0.0001)))}/></label><button className="primary" disabled={busy} onClick={train}>{busy?"Training adversarial game...":"Train toy GAN"} <Play size={14}/></button></div>{error&&<div className="error-banner" role="alert">{error}</div>}{result&&<div className="result-card"><div className="result-head"><h3>Adversarial training results</h3><span className="pill">{result.steps.toLocaleString()} steps</span></div><div className="attention-focus-grid"><div className="attention-focus-card"><small>REAL DATA</small><h3>μ {result.real_distribution.mean.toFixed(3)}</h3><p>σ {result.real_distribution.std.toFixed(3)}</p></div><div className="attention-focus-card"><small>GENERATED DATA</small><h3>μ {result.generated_distribution.mean.toFixed(3)}</h3><p>σ {result.generated_distribution.std.toFixed(3)}</p></div><div className="attention-focus-card"><small>GENERATOR</small><h3>Scale {result.generated_distribution.scale.toFixed(3)}</h3><p>Bias {result.generated_distribution.bias.toFixed(3)}</p></div></div><h3>Loss history</h3><div className="table-scroll"><table><thead><tr><th>Step</th><th>Discriminator loss</th><th>Generator loss</th></tr></thead><tbody>{result.loss_history.map(row=><tr key={row.step}><td>{row.step}</td><td>{row.discriminator_loss.toFixed(4)}</td><td>{row.generator_loss.toFixed(4)}</td></tr>)}</tbody></table></div><p className="muted">{result.note}</p></div>}<div className="foundation-takeaway"><b>Model boundary</b><p>This is a one-dimensional teaching GAN with an affine generator and a small discriminator. It demonstrates adversarial optimization, not image generation or a production GAN architecture.</p></div></div></section>;
+}
 
 function DiffusionLab({markLesson}) {
   const [samples,setSamples]=useState("[0.1, 0.3, 0.8, -0.4, 0.6, -0.1, 0.2, 0.9]");
