@@ -18,7 +18,7 @@ An interactive AI and machine-learning learning workspace built with React, Vite
 - **AI Agents Lab:** a bounded tool-calling workflow with safe arithmetic, text inspection, document retrieval and a visible Plan/Act/Observe/Verify trace.
 - **Assessments:** 18 questions across AI, ML, DL, Transformers, embeddings, generation, RAG and agents.
 - **AI Tutor:** optional Gemini-powered tutoring using a server-side API key.
-- **Learning Progress:** lesson completion stored in SQLite.
+- **Accounts and Learning Progress:** optional username/password accounts, PBKDF2 password hashing, signed expiring bearer sessions, and per-user SQLite progress. Existing anonymous progress is retained as guest progress.
 
 ## Important educational limits
 
@@ -55,9 +55,11 @@ Open `.env` and add your Gemini key if you want the AI Tutor:
 ```env
 GEMINI_API_KEY=your_private_key
 GEMINI_MODEL=gemini-3.5-flash-lite
+AUTH_SECRET=replace_with_a_private_random_secret_at_least_32_characters
+CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
 ```
 
-Never commit `.env` or expose the key in frontend code.
+Never commit `.env` or expose the key in frontend code. `AUTH_SECRET` is required to register or sign in; generate a unique random value of at least 32 characters and keep it private. Set `CORS_ORIGINS` to the exact frontend origins you trust.
 
 Start the backend:
 
@@ -131,4 +133,4 @@ GitHub Actions runs the backend numerical tests and frontend production build on
 
 Read [Deployment Guide](docs/DEPLOYMENT.md), [Architecture](docs/ARCHITECTURE.md) and [Learning Roadmap](docs/LEARNING_ROADMAP.md).
 
-The current app is a single-user educational/demo foundation. Before exposing it publicly, add authentication and authorization, rate limits, restrictive CORS, HTTPS, persistent database backups and operational monitoring. Do not expose an unauthenticated API or the SQLite database to the public internet.
+Account registration and per-user lesson progress are now implemented. The learning/demo APIs remain public and are not a production multi-tenant service. Before exposing the app publicly, add rate limits and abuse protection (especially on login and AI endpoints), enforce HTTPS, use managed persistent database storage and backups, add monitoring, and review authorization for every private resource. Do not expose the SQLite database to the public internet.
