@@ -105,10 +105,12 @@ The frontend uses relative `/api` requests. In production, configure a same-orig
 | POST | `/api/ml/kmeans` | K-means clustering |
 | POST | `/api/deep-learning/xor` | Train the XOR MLP |
 | POST | `/api/deep-learning/cnn` | Train a tiny 4×4 convolutional classifier |
-| POST | `/api/deep-learning/rnn` | Train a vanilla RNN sequence classifier |\n| POST | `/api/deep-learning/autoencoder` | Train a compact four-feature autoencoder |
+| POST | `/api/deep-learning/rnn` | Train a vanilla RNN sequence classifier |
+| POST | `/api/deep-learning/autoencoder` | Train a compact four-feature autoencoder |
 | POST | `/api/embeddings/ppmi` | PPMI + SVD word vectors |
 | POST | `/api/generative/bigram` | Bigram text sampling |
-| POST | `/api/rag/retrieve` | Local TF-IDF passage retrieval |\n| POST | `/api/rag/evaluate` | Evaluate source-level retrieval precision, recall, MRR and hit rate |
+| POST | `/api/rag/retrieve` | Local TF-IDF passage retrieval |
+| POST | `/api/rag/evaluate` | Evaluate source-level retrieval precision, recall, MRR and hit rate |
 | POST | `/api/rag/semantic` | Gemini semantic retrieval and source-grounded answer generation |
 | POST | `/api/vector-store/upsert` | Store or update an authenticated user's embedding document |
 | POST | `/api/vector-store/search` | Exact cosine search over that user's stored vectors |
