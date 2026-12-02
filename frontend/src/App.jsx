@@ -44,7 +44,8 @@ const lessons = [
   ["causal-mask", "Causal masking", "Transformer Lab"],
   ["softmax", "Softmax and probabilities", "Mathematics Lab"],
   ["gpt", "GPT decoder-only architecture", "GPT Architecture"],
-  ["deep-learning-xor", "Train a neural network on XOR", "Deep Learning"]
+  ["deep-learning-xor", "Train a neural network on XOR", "Deep Learning"],
+  ["embeddings-ppmi", "Build word embeddings from a corpus", "Embeddings Lab"]
 ];
 
 async function api(path, options = {}) {
@@ -84,6 +85,11 @@ function App() {
   const [xorEpochs, setXorEpochs] = useState(3000);
   const [xorLearningRate, setXorLearningRate] = useState(0.8);
   const [xorResult, setXorResult] = useState(null);
+  const [embeddingText, setEmbeddingText] = useState("cat likes milk cat likes fish dog likes milk dog likes fish kitten likes milk puppy likes fish");
+  const [embeddingWindow, setEmbeddingWindow] = useState(2);
+  const [embeddingDimension, setEmbeddingDimension] = useState(8);
+  const [embeddingFocus, setEmbeddingFocus] = useState("cat");
+  const [embeddingResult, setEmbeddingResult] = useState(null);
   const [messages, setMessages] = useState([]);
   const [message, setMessage] = useState("");
   const [level, setLevel] = useState("beginner");
@@ -130,6 +136,10 @@ function App() {
       const result = await api("/api/ml/linear-regression", { method: "POST", body: JSON.stringify({ x, y }) });
       setRegressionResult({ ...result, x, y });
     } catch (e) { setError(e.message || "Enter valid JSON arrays."); }
+  }
+  async function runEmbeddings() {
+    try { setError(""); setEmbeddingResult(null); const result = await api("/api/embeddings/ppmi", { method: "POST", body: JSON.stringify({ text: embeddingText, window_size: Number(embeddingWindow), dimension: Number(embeddingDimension), focus_word: embeddingFocus }) }); setEmbeddingResult(result); await markLesson("embeddings-ppmi", true); }
+    catch (e) { setError(e.message); }
   }
   async function runXorTraining() {
     try { setError(""); setXorResult(null); const result = await api("/api/deep-learning/xor", { method: "POST", body: JSON.stringify({ epochs: Number(xorEpochs), learning_rate: Number(xorLearningRate) }) }); setXorResult(result); await markLesson("deep-learning-xor", true); }
@@ -184,7 +194,7 @@ function App() {
       <aside className="sidebar">
         <div className="brand"><div className="brand-mark"><BrainCircuit size={23}/></div><div><b>TRANSFORMER</b><span>GPT AI STUDIO</span></div></div>
         <div className="side-label">LEARNING WORKSPACE</div>
-        <nav>{nav.map(([name, Icon]) => <button key={name} className={page === name ? "nav-link active" : "nav-link"} onClick={() => navigate(name)}><Icon size={16}/><span>{name}</span>{["Python Lab","Artificial Intelligence","Generative AI","Embeddings Lab","RAG Lab","AI Agents Lab"].includes(name) && <i className="soon-dot"/>}</button>)}</nav>
+        <nav>{nav.map(([name, Icon]) => <button key={name} className={page === name ? "nav-link active" : "nav-link"} onClick={() => navigate(name)}><Icon size={16}/><span>{name}</span>{["Python Lab","Artificial Intelligence","Generative AI","RAG Lab","AI Agents Lab"].includes(name) && <i className="soon-dot"/>}</button>)}</nav>
         <div className="side-bottom"><span className={health === "Online" ? "status-dot" : "status-dot off"}/><span>Backend {health}</span><p>Learn it. Calculate it. Understand it.</p></div>
       </aside>
       <main className="main-area">
@@ -194,6 +204,7 @@ function App() {
 
           {page === "AI Foundations" && <FoundationsCourse completedIds={completedIds} markLesson={markLesson}/>}
           {page === "Deep Learning" && <DeepLearningLab epochs={xorEpochs} setEpochs={setXorEpochs} learningRate={xorLearningRate} setLearningRate={setXorLearningRate} result={xorResult} run={runXorTraining}/>}
+          {page === "Embeddings Lab" && <EmbeddingsLab corpus={embeddingText} setCorpus={setEmbeddingText} windowSize={embeddingWindow} setWindowSize={setEmbeddingWindow} dimension={embeddingDimension} setDimension={setEmbeddingDimension} focusWord={embeddingFocus} setFocusWord={setEmbeddingFocus} result={embeddingResult} run={runEmbeddings}/>}
           {page === "Home" && <Home progressPercent={progressPercent} geminiReady={geminiReady} navigate={navigate} completed={completedIds.size}/>}
           {page === "Transformer Lab" && <section>
             <div className="page-heading"><div><span className="eyebrow">14-STAGE CONNECTED PIPELINE</span><h1>Transformer Lab</h1><p>Follow how input text moves through a Transformer. Select any stage to learn its role.</p></div><span className="pill">EDUCATIONAL MODEL</span></div>
@@ -257,7 +268,7 @@ function App() {
           {page === "Settings" && <section><PageHeading eyebrow="APPLICATION STATUS" title="Settings" desc="Check backend connectivity and configure the tutor securely."/><div className="panel settings-panel"><div className="setting-row"><span>Backend status</span><b>{health}</b></div><div className="setting-row"><span>Gemini API</span><b>{geminiReady?"Configured":"Not configured"}</b></div><div className="setting-row"><span>Configured model</span><b>{model||"Unavailable"}</b></div><div className="setting-row"><span>Progress storage</span><b>SQLite on backend</b></div><p className="disclaimer"><LockKeyhole size={14}/> Add GEMINI_API_KEY only to the private backend .env file. Never place it in frontend source code or commit it to GitHub.</p></div></section>}
 
           {page==="Python Lab"&&<ComingSoon title="Python Lab" reason="A secure isolated execution sandbox is not configured in this repository. Running arbitrary Python inside the FastAPI process would be unsafe, so this module is intentionally not presented as working."/>}
-          {["Artificial Intelligence","Generative AI","Embeddings Lab","RAG Lab","AI Agents Lab"].includes(page)&&<ComingSoon title={page} reason="This module is planned in the learning roadmap but its interactive lessons and experiments have not yet been implemented. It is intentionally marked incomplete rather than showing fake functionality."/>}
+          {["Artificial Intelligence","Generative AI","RAG Lab","AI Agents Lab"].includes(page)&&<ComingSoon title={page} reason="This module is planned in the learning roadmap but its interactive lessons and experiments have not yet been implemented. It is intentionally marked incomplete rather than showing fake functionality."/>}
           <footer>TRANSFORMER GPT AI STUDIO <span>Educational calculations • Not a pretrained GPT model</span></footer>
         </div>
       </main>
@@ -342,6 +353,15 @@ function FoundationsCourse({completedIds,markLesson}) {
       <article className="panel foundation-content"><span className="eyebrow">LESSON {selected+1} OF {foundationLessons.length}</span><h2>{lesson.title}</h2><p className="foundation-goal">{lesson.goal}</p><div className="foundation-section"><h3>Explanation</h3><p>{lesson.body}</p></div><div className="foundation-example"><b>Example</b><p>{lesson.example}</p></div><div className="foundation-takeaway"><b>Remember</b><p>{lesson.takeaway}</p></div><div className="stage-controls"><button className="secondary" disabled={selected===0} onClick={()=>setSelected(i=>i-1)}>Previous lesson</button><button className={done?"secondary":"primary"} onClick={()=>markLesson(lesson.id,!done)}>{done?"Mark incomplete":"Mark lesson complete"}</button><button className="primary" disabled={selected===foundationLessons.length-1} onClick={()=>setSelected(i=>i+1)}>Next lesson <ChevronRight size={14}/></button></div><p className="disclaimer">Learning note: these lessons introduce core concepts. Later labs will provide hands-on experiments with real datasets and models.</p></article>
     </div>
   </section>;
+}
+
+function EmbeddingsLab({corpus,setCorpus,windowSize,setWindowSize,dimension,setDimension,focusWord,setFocusWord,result,run}) {
+  return <section><PageHeading eyebrow="DISTRIBUTIONAL SEMANTICS · NUMPY" title="Embeddings Lab" desc="Build word vectors from your own small corpus. Inspect co-occurrence counts, PPMI, SVD embeddings and cosine similarity."/><div className="panel lab-panel"><label className="embedding-corpus-label">Training corpus<textarea rows={5} value={corpus} onChange={e=>setCorpus(e.target.value)}/></label><div className="deep-controls"><label>Context window<input type="number" min="1" max="4" value={windowSize} onChange={e=>setWindowSize(Math.max(1,Math.min(4,Number(e.target.value)||1)))}/></label><label>Vector dimensions<input type="number" min="2" max="16" value={dimension} onChange={e=>setDimension(Math.max(2,Math.min(16,Number(e.target.value)||2)))}/></label><label>Focus word<input value={focusWord} onChange={e=>setFocusWord(e.target.value.toLowerCase())}/></label><button className="primary" onClick={run}>Build embeddings <Play size={14}/></button></div>{result&&<EmbeddingsResult data={result}/>}<p className="disclaimer">Method: co-occurrence counts → PPMI weighting → truncated SVD → cosine similarity. This is a real count-based embedding method, not Word2Vec or a pretrained model.</p></div></section>;
+}
+
+function EmbeddingsResult({data}) {
+  const max=Math.max(1,...data.cooccurrence_matrix.flat());
+  return <div className="result-card"><div className="result-head"><h3>Corpus vocabulary</h3><span className="pill">{data.words.length} words · {data.dimension}D</span></div><div className="embedding-word-list">{data.words.map(word=><span key={word} className={word===data.focus_word?"embedding-word active":"embedding-word"}>{word}</span>)}</div><div className="attention-focus-grid"><div className="attention-focus-card"><small>METHOD</small><h3>PPMI + SVD</h3><p>Count-based vector construction</p></div><div className="attention-focus-card"><small>WINDOW</small><h3>{data.window_size}</h3><p>Context radius</p></div><div className="attention-focus-card"><small>DIMENSIONS</small><h3>{data.dimension}</h3><p>Vector length</p></div></div><div className="matrix-section"><h3>Co-occurrence matrix</h3><div className="table-scroll"><table><thead><tr><th>Word</th>{data.words.map(word=><th key={word}>{word}</th>)}</tr></thead><tbody>{data.cooccurrence_matrix.map((row,i)=><tr key={data.words[i]}><th>{data.words[i]}</th>{row.map((v,j)=><td key={j} style={{background:"rgba(42,174,221,"+(.06+.48*v/max)+")"}}>{v.toFixed(2)}</td>)}</tr>)}</tbody></table></div></div><div className="matrix-section"><h3>Nearest words to “{data.focus_word}”</h3>{data.nearest_neighbors.map(item=><div className="attention-weight-row" key={item.word}><span className="attention-weight-token">{item.word}</span><div className="attention-weight-track"><i style={{width:Math.max(0,item.similarity)*100+"%"}}/></div><b>{item.similarity.toFixed(4)}</b></div>)}</div><div className="matrix-section"><h3>Learned vector values</h3><div className="table-scroll"><table><thead><tr><th>Word</th>{Array.from({length:data.dimension},(_,i)=><th key={i}>d{i+1}</th>)}</tr></thead><tbody>{data.embeddings.map((row,i)=><tr key={data.words[i]}><th>{data.words[i]}</th>{row.map((v,j)=><td key={j}>{v.toFixed(3)}</td>)}</tr>)}</tbody></table></div></div><p className="muted">{data.note}</p></div>;
 }
 
 function DeepLearningLab({epochs,setEpochs,learningRate,setLearningRate,result,run}) {
