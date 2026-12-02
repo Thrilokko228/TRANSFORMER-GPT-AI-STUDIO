@@ -1,7 +1,9 @@
 import unittest
+from types import SimpleNamespace
+from unittest.mock import patch, MagicMock
 import numpy as np
 
-from transformer.semantic_rag import chunk_documents, rank_embeddings
+from transformer.semantic_rag import chunk_documents, rank_embeddings, answer_with_semantic_rag
 
 
 class SemanticRagTests(unittest.TestCase):
@@ -26,6 +28,30 @@ class SemanticRagTests(unittest.TestCase):
         ranked = rank_embeddings(chunks, [[1, 0], [0, 1]], [0.9, 0.1], top_k=2)
         self.assertEqual(ranked[0]["id"], "S1-C1")
         self.assertGreater(ranked[0]["score"], ranked[1]["score"])
+
+    def test_semantic_answer_uses_retrieved_sources_and_flags_unknown_citations(self):
+        client = MagicMock()
+        client.models.embed_content.side_effect = [
+            SimpleNamespace(embeddings=[
+                SimpleNamespace(values=[1.0, 0.0]),
+                SimpleNamespace(values=[0.0, 1.0]),
+            ]),
+            SimpleNamespace(embeddings=[SimpleNamespace(values=[1.0, 0.0])]),
+        ]
+        client.models.generate_content.return_value = SimpleNamespace(
+            text="The first document supports the answer [S1-C1]. [S9-C9]"
+        )
+        with patch("google.genai.Client", return_value=client):
+            result = answer_with_semantic_rag(
+                "First document has enough words to form a chunk for testing.\\n"
+                "Second document has other content and enough words to form a chunk.",
+                "What does the first document say?", chunk_size=10, top_k=2,
+                api_key="test-key", generation_model="test-model"
+            )
+        self.assertEqual(result["sources"][0]["id"], "S1-C1")
+        self.assertEqual(result["citation_ids"], ["S1-C1", "S9-C9"])
+        self.assertEqual(result["unknown_citations"], ["S9-C9"])
+        self.assertIn("[S1-C1]", result["context"])
 
     def test_semantic_ranking_rejects_bad_vectors(self):
         chunks = [{"id": "S1-C1", "source": 1, "text": "text"}]
