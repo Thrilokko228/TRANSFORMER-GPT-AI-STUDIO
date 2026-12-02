@@ -353,3 +353,23 @@ footer{border-color:#e5e1ec;color:#858297}
 .architecture-detail-note p{margin:8px 0 0;line-height:1.6;font-size:13px}
 .architecture-detail-controls{display:flex;gap:9px;flex-wrap:wrap}
 @media(max-width:800px){.architecture-flow-layout{grid-template-columns:1fr}.architecture-detail{position:static}.architecture-intro{flex-direction:column}}
+
+
+/* AI foundations course */
+.foundations-layout{display:grid;grid-template-columns:minmax(230px,.72fr) minmax(0,1.5fr);gap:18px;align-items:start;margin-top:18px}
+.foundations-lessons{display:grid;gap:8px}
+.foundation-lesson{display:grid;grid-template-columns:30px 1fr 16px;align-items:center;gap:9px;padding:12px;border:1px solid var(--line,#dfe3ee);border-radius:12px;background:white;color:inherit;text-align:left;cursor:pointer}
+.foundation-lesson>span{width:28px;height:28px;display:grid;place-items:center;border-radius:8px;background:#f0edff;color:#6153a7;font-size:10px;font-weight:750}
+.foundation-lesson>b{font-size:12px;line-height:1.45}
+.foundation-lesson.active{border-color:#7863db;background:#f5f2ff;box-shadow:0 0 0 2px rgba(120,99,219,.1)}
+.foundation-lesson>svg{color:#269b77}
+.foundation-content{padding:24px}
+.foundation-content h2{margin:10px 0;font-size:25px}
+.foundation-goal{color:var(--muted,#747b91);font-size:15px;line-height:1.65}
+.foundation-section,.foundation-example,.foundation-takeaway{margin-top:18px;padding:16px;border-radius:13px;background:#f5f7fb}
+.foundation-section h3{margin:0 0 8px}
+.foundation-section p,.foundation-example p,.foundation-takeaway p{margin:0;line-height:1.7;font-size:13px}
+.foundation-example{background:#eef8fc}
+.foundation-takeaway{background:#f1efff}
+@media(max-width:800px){.foundations-layout{grid-template-columns:1fr}.foundations-lessons{grid-template-columns:1fr 1fr}}
+@media(max-width:520px){.foundations-lessons{grid-template-columns:1fr}.foundation-content{padding:16px}}

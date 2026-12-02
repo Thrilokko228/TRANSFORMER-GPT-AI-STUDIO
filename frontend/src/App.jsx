@@ -33,6 +33,11 @@ const nav = [
 ];
 const lessons = [
   ["ai-foundations", "What is Artificial Intelligence?", "AI Foundations"],
+  ["ai-vs-ml", "AI, Machine Learning and Deep Learning", "AI Foundations"],
+  ["ml-types", "Supervised, unsupervised and reinforcement learning", "AI Foundations"],
+  ["ml-workflow", "The machine learning workflow", "AI Foundations"],
+  ["evaluation", "Model evaluation and generalization", "AI Foundations"],
+  ["responsible-ai", "Responsible and trustworthy AI", "AI Foundations"],
   ["tokens", "Tokens and token IDs", "Transformer Lab"],
   ["embeddings", "Token embeddings", "Transformer Lab"],
   ["attention", "Scaled dot-product attention", "Transformer Lab"],
@@ -179,6 +184,7 @@ function App() {
         <div className="page-content">
           {error && <div className="error-banner" role="alert">{error}<button onClick={() => setError("")}>Dismiss</button></div>}
 
+          {page === "AI Foundations" && <FoundationsCourse completedIds={completedIds} markLesson={markLesson}/>}
           {page === "Home" && <Home progressPercent={progressPercent} geminiReady={geminiReady} navigate={navigate} completed={completedIds.size}/>}
           {page === "Transformer Lab" && <section>
             <div className="page-heading"><div><span className="eyebrow">14-STAGE CONNECTED PIPELINE</span><h1>Transformer Lab</h1><p>Follow how input text moves through a Transformer. Select any stage to learn its role.</p></div><span className="pill">EDUCATIONAL MODEL</span></div>
@@ -242,7 +248,7 @@ function App() {
           {page === "Settings" && <section><PageHeading eyebrow="APPLICATION STATUS" title="Settings" desc="Check backend connectivity and configure the tutor securely."/><div className="panel settings-panel"><div className="setting-row"><span>Backend status</span><b>{health}</b></div><div className="setting-row"><span>Gemini API</span><b>{geminiReady?"Configured":"Not configured"}</b></div><div className="setting-row"><span>Configured model</span><b>{model||"Unavailable"}</b></div><div className="setting-row"><span>Progress storage</span><b>SQLite on backend</b></div><p className="disclaimer"><LockKeyhole size={14}/> Add GEMINI_API_KEY only to the private backend .env file. Never place it in frontend source code or commit it to GitHub.</p></div></section>}
 
           {page==="Python Lab"&&<ComingSoon title="Python Lab" reason="A secure isolated execution sandbox is not configured in this repository. Running arbitrary Python inside the FastAPI process would be unsafe, so this module is intentionally not presented as working."/>}
-          {["AI Foundations","Artificial Intelligence","Deep Learning","Generative AI","Embeddings Lab","RAG Lab","AI Agents Lab"].includes(page)&&<ComingSoon title={page} reason="This module is planned in the learning roadmap but its interactive lessons and experiments have not yet been implemented. It is intentionally marked incomplete rather than showing fake functionality."/>}
+          {["Artificial Intelligence","Deep Learning","Generative AI","Embeddings Lab","RAG Lab","AI Agents Lab"].includes(page)&&<ComingSoon title={page} reason="This module is planned in the learning roadmap but its interactive lessons and experiments have not yet been implemented. It is intentionally marked incomplete rather than showing fake functionality."/>}
           <footer>TRANSFORMER GPT AI STUDIO <span>Educational calculations • Not a pretrained GPT model</span></footer>
         </div>
       </main>
@@ -304,6 +310,27 @@ function ArchitectureExplorer(){
         <div className="architecture-arrow">↓</div><div className="architecture-endpoint output"><small>OUTPUT</small><b>{model.output}</b></div>
       </div>
       <aside className="architecture-detail panel"><span className="eyebrow">LAYER {selected+1} / {model.layers.length}</span><h2>{current[0]}</h2><p>{current[1]}</p><div className="architecture-detail-note"><b>What happens here?</b><p>{current[2]}</p></div><div className="architecture-detail-controls"><button className="secondary" disabled={selected===0} onClick={()=>setSelected(s=>s-1)}>Previous</button><button className="primary" disabled={selected===model.layers.length-1} onClick={()=>setSelected(s=>s+1)}>Next layer <ChevronRight size={14}/></button></div><p className="disclaimer">Conceptual architecture diagram. It explains the data flow; it does not run pretrained BERT, GPT or T5 weights.</p></aside>
+    </div>
+  </section>;
+}
+
+const foundationLessons = [
+  {id:"ai-foundations",title:"What is Artificial Intelligence?",goal:"Understand AI as the broad field of building systems that perform tasks associated with intelligent behaviour.",body:"Artificial Intelligence (AI) is the field of creating computer systems that perform tasks such as perception, language understanding, planning and decision support. AI is not one single algorithm: it includes rule-based systems, search, machine learning and many other approaches.",example:"A rule-based spam filter can be AI without learning from data. A voice assistant combines speech recognition, language processing and decision systems.",takeaway:"AI is the broad umbrella. Not every AI system learns from examples."},
+  {id:"ai-vs-ml",title:"AI, Machine Learning and Deep Learning",goal:"See how ML and DL fit inside the wider AI field.",body:"Machine Learning (ML) is a subset of AI in which a system learns patterns from data instead of relying only on hand-written rules. Deep Learning (DL) is a subset of ML that uses neural networks with many layers to learn representations.",example:"AI → Machine Learning → Deep Learning. A decision tree is ML but not deep learning. A multi-layer neural network is deep learning.",takeaway:"Every deep-learning system is machine learning, and ML is part of AI; the reverse is not always true."},
+  {id:"ml-types",title:"Supervised, unsupervised and reinforcement learning",goal:"Distinguish the three common learning setups.",body:"Supervised learning uses labelled examples (inputs paired with target answers). Unsupervised learning finds structure in data without target labels. Reinforcement learning trains an agent to choose actions using rewards and penalties from an environment.",example:"Supervised: predict house prices from past sales. Unsupervised: group customers by purchasing patterns. Reinforcement: learn a game strategy from reward signals.",takeaway:"The key difference is the feedback available during learning: labels, structure discovery, or reward."},
+  {id:"ml-workflow",title:"The machine learning workflow",goal:"Learn the practical sequence used to build a reliable model.",body:"A typical workflow defines the problem, collects and inspects data, cleans it, creates features, splits data into training/validation/test sets, fits a baseline model, evaluates it, improves it and monitors it after deployment.",example:"For house-price prediction, keep a test set unseen during model selection. Fit preprocessing only on training data to avoid data leakage.",takeaway:"Good data splitting and leakage prevention matter as much as choosing an algorithm."},
+  {id:"evaluation",title:"Model evaluation and generalization",goal:"Understand how to tell whether a model works beyond its training examples.",body:"A model generalizes when it performs well on new, unseen data. Overfitting means it memorizes training details and performs poorly on new examples. Underfitting means it is too simple to capture useful patterns. Metrics must match the task.",example:"Regression commonly uses MAE, MSE or RMSE. Classification may use precision, recall, F1 and a confusion matrix. Accuracy alone can mislead on imbalanced data.",takeaway:"Evaluate on held-out data and choose metrics that reflect the real cost of mistakes."},
+  {id:"responsible-ai",title:"Responsible and trustworthy AI",goal:"Recognize practical risks that must be managed when building AI systems.",body:"AI systems can reproduce bias in data, expose private information, make unreliable predictions or be misused. Responsible development includes data minimization, consent, security, explainability where appropriate, human oversight, robustness testing and monitoring.",example:"A hiring model trained on historically biased decisions may repeat those patterns. Audit outcomes across relevant groups and keep meaningful human review.",takeaway:"A technically accurate model is not automatically fair, safe or appropriate to deploy."}
+];
+
+function FoundationsCourse({completedIds,markLesson}) {
+  const [selected,setSelected]=useState(0);
+  const lesson=foundationLessons[selected];
+  const done=completedIds.has(lesson.id);
+  return <section className="foundations-course">
+    <PageHeading eyebrow="BEGINNER-FRIENDLY COURSE · 6 LESSONS" title="AI Foundations" desc="Start with the big picture, learn the main machine-learning approaches, and understand how models are evaluated responsibly."/>
+    <div className="foundations-layout"><nav className="foundations-lessons" aria-label="AI foundations lessons">{foundationLessons.map((item,i)=><button key={item.id} className={selected===i?"foundation-lesson active":"foundation-lesson"} onClick={()=>setSelected(i)}><span>{String(i+1).padStart(2,"0")}</span><b>{item.title}</b>{completedIds.has(item.id)&&<CheckCircle2 size={15}/>}</button>)}</nav>
+      <article className="panel foundation-content"><span className="eyebrow">LESSON {selected+1} OF {foundationLessons.length}</span><h2>{lesson.title}</h2><p className="foundation-goal">{lesson.goal}</p><div className="foundation-section"><h3>Explanation</h3><p>{lesson.body}</p></div><div className="foundation-example"><b>Example</b><p>{lesson.example}</p></div><div className="foundation-takeaway"><b>Remember</b><p>{lesson.takeaway}</p></div><div className="stage-controls"><button className="secondary" disabled={selected===0} onClick={()=>setSelected(i=>i-1)}>Previous lesson</button><button className={done?"secondary":"primary"} onClick={()=>markLesson(lesson.id,!done)}>{done?"Mark incomplete":"Mark lesson complete"}</button><button className="primary" disabled={selected===foundationLessons.length-1} onClick={()=>setSelected(i=>i+1)}>Next lesson <ChevronRight size={14}/></button></div><p className="disclaimer">Learning note: these lessons introduce core concepts. Later labs will provide hands-on experiments with real datasets and models.</p></article>
     </div>
   </section>;
 }
