@@ -47,7 +47,8 @@ const lessons = [
   ["deep-learning-xor", "Train a neural network on XOR", "Deep Learning"],
   ["embeddings-ppmi", "Build word embeddings from a corpus", "Embeddings Lab"],
   ["generative-decoding", "Autoregressive generation and sampling", "Generative AI"],
-  ["rag-retrieval", "Retrieve relevant context for RAG", "RAG Lab"]
+  ["rag-retrieval", "Retrieve relevant context for RAG", "RAG Lab"],
+  ["agents-tool-calling", "Plan, call and verify a tool", "AI Agents Lab"]
 ];
 
 async function api(path, options = {}) {
@@ -106,6 +107,13 @@ A RAG pipeline commonly splits documents into chunks, creates embeddings, retrie
   const [ragChunkSize, setRagChunkSize] = useState(40);
   const [ragTopK, setRagTopK] = useState(3);
   const [ragResult, setRagResult] = useState(null);
+  const [agentTask, setAgentTask] = useState("Calculate 25 * 4 + 10 and verify the result.");
+  const [agentTool, setAgentTool] = useState("auto");
+  const [agentExpression, setAgentExpression] = useState("25 * 4 + 10");
+  const [agentText, setAgentText] = useState("AI agents observe a task, choose a tool, execute an action and verify the result.");
+  const [agentDocuments, setAgentDocuments] = useState("Self-attention lets each token build a contextual representation from other tokens.\nA retrieval system finds relevant passages in a knowledge collection and supplies them to a language model.");
+  const [agentQuery, setAgentQuery] = useState("What does self-attention do?");
+  const [agentResult, setAgentResult] = useState(null);
   const [messages, setMessages] = useState([]);
   const [message, setMessage] = useState("");
   const [level, setLevel] = useState("beginner");
@@ -152,6 +160,10 @@ A RAG pipeline commonly splits documents into chunks, creates embeddings, retrie
       const result = await api("/api/ml/linear-regression", { method: "POST", body: JSON.stringify({ x, y }) });
       setRegressionResult({ ...result, x, y });
     } catch (e) { setError(e.message || "Enter valid JSON arrays."); }
+  }
+  async function runAgent() {
+    try { setError(""); setAgentResult(null); const result = await api("/api/agents/run", { method: "POST", body: JSON.stringify({ task: agentTask, tool: agentTool, expression: agentExpression, text: agentText, documents: agentDocuments, query: agentQuery }) }); setAgentResult(result); await markLesson("agents-tool-calling", true); }
+    catch (e) { setError(e.message); }
   }
   async function runRag() {
     try { setError(""); setRagResult(null); const result = await api("/api/rag/retrieve", { method: "POST", body: JSON.stringify({ documents: ragDocuments, query: ragQuery, chunk_size: Number(ragChunkSize), top_k: Number(ragTopK) }) }); setRagResult(result); await markLesson("rag-retrieval", true); }
@@ -218,7 +230,7 @@ A RAG pipeline commonly splits documents into chunks, creates embeddings, retrie
       <aside className="sidebar">
         <div className="brand"><div className="brand-mark"><BrainCircuit size={23}/></div><div><b>TRANSFORMER</b><span>GPT AI STUDIO</span></div></div>
         <div className="side-label">LEARNING WORKSPACE</div>
-        <nav>{nav.map(([name, Icon]) => <button key={name} className={page === name ? "nav-link active" : "nav-link"} onClick={() => navigate(name)}><Icon size={16}/><span>{name}</span>{["Python Lab","Artificial Intelligence","AI Agents Lab"].includes(name) && <i className="soon-dot"/>}</button>)}</nav>
+        <nav>{nav.map(([name, Icon]) => <button key={name} className={page === name ? "nav-link active" : "nav-link"} onClick={() => navigate(name)}><Icon size={16}/><span>{name}</span>{["Python Lab","Artificial Intelligence"].includes(name) && <i className="soon-dot"/>}</button>)}</nav>
         <div className="side-bottom"><span className={health === "Online" ? "status-dot" : "status-dot off"}/><span>Backend {health}</span><p>Learn it. Calculate it. Understand it.</p></div>
       </aside>
       <main className="main-area">
@@ -228,6 +240,7 @@ A RAG pipeline commonly splits documents into chunks, creates embeddings, retrie
 
           {page === "AI Foundations" && <FoundationsCourse completedIds={completedIds} markLesson={markLesson}/>}
           {page === "Deep Learning" && <DeepLearningLab epochs={xorEpochs} setEpochs={setXorEpochs} learningRate={xorLearningRate} setLearningRate={setXorLearningRate} result={xorResult} run={runXorTraining}/>}
+          {page === "AI Agents Lab" && <AgentLab task={agentTask} setTask={setAgentTask} tool={agentTool} setTool={setAgentTool} expression={agentExpression} setExpression={setAgentExpression} text={agentText} setText={setAgentText} documents={agentDocuments} setDocuments={setAgentDocuments} query={agentQuery} setQuery={setAgentQuery} result={agentResult} run={runAgent}/>}
           {page === "RAG Lab" && <RAGLab documents={ragDocuments} setDocuments={setRagDocuments} query={ragQuery} setQuery={setRagQuery} chunkSize={ragChunkSize} setChunkSize={setRagChunkSize} topK={ragTopK} setTopK={setRagTopK} result={ragResult} run={runRag}/>}
           {page === "Generative AI" && <GenerativeAILab corpus={generationCorpus} setCorpus={setGenerationCorpus} prompt={generationPrompt} setPrompt={setGenerationPrompt} maxTokens={generationTokens} setMaxTokens={setGenerationTokens} temperature={generationTemperature} setTemperature={setGenerationTemperature} topK={generationTopK} setTopK={setGenerationTopK} topP={generationTopP} setTopP={setGenerationTopP} result={generationResult} run={runGeneration}/>}
           {page === "Embeddings Lab" && <EmbeddingsLab corpus={embeddingText} setCorpus={setEmbeddingText} windowSize={embeddingWindow} setWindowSize={setEmbeddingWindow} dimension={embeddingDimension} setDimension={setEmbeddingDimension} focusWord={embeddingFocus} setFocusWord={setEmbeddingFocus} result={embeddingResult} run={runEmbeddings}/>}
@@ -294,7 +307,7 @@ A RAG pipeline commonly splits documents into chunks, creates embeddings, retrie
           {page === "Settings" && <section><PageHeading eyebrow="APPLICATION STATUS" title="Settings" desc="Check backend connectivity and configure the tutor securely."/><div className="panel settings-panel"><div className="setting-row"><span>Backend status</span><b>{health}</b></div><div className="setting-row"><span>Gemini API</span><b>{geminiReady?"Configured":"Not configured"}</b></div><div className="setting-row"><span>Configured model</span><b>{model||"Unavailable"}</b></div><div className="setting-row"><span>Progress storage</span><b>SQLite on backend</b></div><p className="disclaimer"><LockKeyhole size={14}/> Add GEMINI_API_KEY only to the private backend .env file. Never place it in frontend source code or commit it to GitHub.</p></div></section>}
 
           {page==="Python Lab"&&<ComingSoon title="Python Lab" reason="A secure isolated execution sandbox is not configured in this repository. Running arbitrary Python inside the FastAPI process would be unsafe, so this module is intentionally not presented as working."/>}
-          {["Python Lab","Artificial Intelligence","AI Agents Lab"].includes(page)&&<ComingSoon title={page} reason="This module is planned in the learning roadmap but its interactive lessons and experiments have not yet been implemented. It is intentionally marked incomplete rather than showing fake functionality."/>}
+          {["Python Lab","Artificial Intelligence"].includes(page)&&<ComingSoon title={page} reason="This module is planned in the learning roadmap but its interactive lessons and experiments have not yet been implemented. It is intentionally marked incomplete rather than showing fake functionality."/>}
           <footer>TRANSFORMER GPT AI STUDIO <span>Educational calculations • Not a pretrained GPT model</span></footer>
         </div>
       </main>
@@ -379,6 +392,14 @@ function FoundationsCourse({completedIds,markLesson}) {
       <article className="panel foundation-content"><span className="eyebrow">LESSON {selected+1} OF {foundationLessons.length}</span><h2>{lesson.title}</h2><p className="foundation-goal">{lesson.goal}</p><div className="foundation-section"><h3>Explanation</h3><p>{lesson.body}</p></div><div className="foundation-example"><b>Example</b><p>{lesson.example}</p></div><div className="foundation-takeaway"><b>Remember</b><p>{lesson.takeaway}</p></div><div className="stage-controls"><button className="secondary" disabled={selected===0} onClick={()=>setSelected(i=>i-1)}>Previous lesson</button><button className={done?"secondary":"primary"} onClick={()=>markLesson(lesson.id,!done)}>{done?"Mark incomplete":"Mark lesson complete"}</button><button className="primary" disabled={selected===foundationLessons.length-1} onClick={()=>setSelected(i=>i+1)}>Next lesson <ChevronRight size={14}/></button></div><p className="disclaimer">Learning note: these lessons introduce core concepts. Later labs will provide hands-on experiments with real datasets and models.</p></article>
     </div>
   </section>;
+}
+
+function AgentLab({task,setTask,tool,setTool,expression,setExpression,text,setText,documents,setDocuments,query,setQuery,result,run}) {
+  return <section><PageHeading eyebrow="TOOL CALLING · PLAN → ACT → VERIFY" title="AI Agents Lab" desc="Run a bounded agent workflow with an explicit allowlist of safe tools. Inspect the plan, tool call, observation and verification."/><div className="panel lab-panel"><label className="embedding-corpus-label">Agent task<input value={task} onChange={e=>setTask(e.target.value)}/></label><div className="rag-controls"><label>Tool selection<select value={tool} onChange={e=>setTool(e.target.value)}><option value="auto">Auto select</option><option value="calculator">Safe calculator</option><option value="text_inspector">Text inspector</option><option value="knowledge_retriever">Knowledge retriever</option></select></label><label>Arithmetic expression<input value={expression} onChange={e=>setExpression(e.target.value)}/></label><label>Text to inspect<input value={text} onChange={e=>setText(e.target.value)}/></label></div><details className="agent-optional"><summary>Knowledge retrieval inputs</summary><label className="embedding-corpus-label">Knowledge documents<textarea rows={4} value={documents} onChange={e=>setDocuments(e.target.value)}/></label><label className="embedding-corpus-label">Search query<input value={query} onChange={e=>setQuery(e.target.value)}/></label></details><button className="primary" onClick={run}>Run agent workflow <Play size={14}/></button>{result&&<AgentResult data={result}/>}<div className="foundation-takeaway"><b>Safety boundary</b><p>This teaching agent can only call the built-in calculator, text inspector and supplied-document retriever. It cannot execute arbitrary code, run shell commands, access files or browse the internet.</p></div></div></section>;
+}
+
+function AgentResult({data}) {
+  return <div className="result-card"><div className="result-head"><h3>Agent execution trace</h3><span className="pill">{data.selected_tool.replaceAll("_"," ")}</span></div><div className="agent-timeline">{data.steps.map((step,i)=><article className="agent-step" key={i}><span>{String(i+1).padStart(2,"0")}</span><div><b>{step.stage}</b><p>{step.detail}</p></div></article>)}</div><div className="generated-text">{data.final_response}</div><h3>Tool result</h3><pre className="rag-context">{JSON.stringify(data.tool_result,null,2)}</pre><p className="muted">{data.safety_note}</p></div>;
 }
 
 function RAGLab({documents,setDocuments,query,setQuery,chunkSize,setChunkSize,topK,setTopK,result,run}) {
