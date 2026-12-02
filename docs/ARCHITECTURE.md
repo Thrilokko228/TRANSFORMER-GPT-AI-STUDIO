@@ -40,7 +40,7 @@ Browser
 | Linear regression | NumPy least squares | One feature |
 | Logistic regression | Standardized two-feature sigmoid classifier, binary cross-entropy and gradient descent | Binary classification |
 | K-means | K-means++ initialization and Lloyd updates | Two-dimensional points |
-| Deep learning | Sigmoid MLP trained with backpropagation on XOR; 4-filter 2×2 CNN trained on synthetic 4×4 image patterns; vanilla tanh RNN trained with backpropagation through time on binary sequences | Tiny teaching networks; CNN is a two-class synthetic task |
+| Deep learning | Sigmoid MLP trained with backpropagation on XOR; 4-filter 2×2 CNN trained on synthetic 4×4 image patterns; vanilla tanh RNN trained with backpropagation through time on binary sequences; sigmoid encoder/decoder autoencoder trained with reconstruction loss | Tiny teaching networks; CNN is a two-class synthetic task |
 | Embeddings | Co-occurrence, PPMI and truncated SVD | Count-based vectors, not Word2Vec/GloVe |
 | Generative AI | Corpus-trained word-level bigram model | Not an LLM |
 | RAG | TF-IDF baseline plus Gemini `gemini-embedding-001` semantic cosine retrieval and Gemini answer generation with source IDs | Semantic request embeddings are transient; generated source claims still require verification |

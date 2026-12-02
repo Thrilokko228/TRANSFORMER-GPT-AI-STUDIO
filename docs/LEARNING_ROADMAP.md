@@ -6,7 +6,7 @@
 - Python fundamentals examples with expected outputs (no arbitrary execution).
 - Mathematics operations.
 - Supervised linear regression and logistic classification, plus unsupervised k-means.
-- Deep-learning XOR MLP, tiny 4×4 CNN and vanilla RNN sequence classification training with backpropagation/backpropagation through time.
+- Deep-learning XOR MLP, tiny 4×4 CNN, vanilla RNN sequence classification and compact autoencoder training with backpropagation/backpropagation through time.
 - Conceptual ANN, CNN, RNN, LSTM, GRU, autoencoder, GAN and diffusion architecture explorer.
 - Transformer processing pipeline, regex and corpus-trained byte-level BPE tokenizers, attention demonstration, causal masking and sinusoidal positions.
 - Encoder-only, decoder-only and encoder-decoder architecture visualizer.
@@ -31,7 +31,7 @@ These are future capabilities, not hidden or implied features:
 6. Automated RAG factuality and citation precision/recall evaluation. Retrieval ranking metrics are now available for a single labelled query; aggregate benchmark datasets and automated evaluation remain future work.
 7. A true autonomous LLM agent with controlled external tools, planning, memory and human approval.
 8. Isolated Python execution with process, memory, time, filesystem and network restrictions.
-9. Numerical training labs for LSTM, GRU, autoencoders, GANs and diffusion. A tiny CNN and vanilla RNN now train on synthetic teaching tasks; general image datasets, deeper CNNs and larger sequence datasets remain future work.
+9. Numerical training labs for LSTM, GRU, GANs and diffusion. A compact four-feature autoencoder now trains on a synthetic correlated dataset; larger denoising and image autoencoders remain future work. A tiny CNN and vanilla RNN now train on synthetic teaching tasks; general image datasets, deeper CNNs and larger sequence datasets remain future work.
 10. Production database, deployment automation, monitoring, rate limiting, abuse protection and full authorization review for all private resources.
 
 ## Quality gates

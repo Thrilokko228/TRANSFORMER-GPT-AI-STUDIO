@@ -20,6 +20,7 @@ from transformer.vector_store import upsert_document, search_documents, delete_d
 from transformer.rag_evaluation import evaluate_retrieval
 from transformer.cnn_lab import train_tiny_cnn
 from transformer.rnn_lab import train_tiny_rnn
+from transformer.autoencoder_lab import train_tiny_autoencoder
 
 from transformer.engine import (
     tokenize_text, build_attention_demo, math_calculation,
@@ -234,6 +235,13 @@ class RNNTrainingRequest(BaseModel):
     hidden_size: int = Field(default=8, ge=2, le=32)
     seed: int = Field(default=42, ge=0, le=1000000)
 
+class AutoencoderTrainingRequest(BaseModel):
+    samples: list[list[float]] = Field(min_length=4, max_length=128)
+    epochs: int = Field(default=5000, ge=100, le=5000)
+    learning_rate: float = Field(default=1.0, ge=0.001, le=2.0)
+    latent_size: int = Field(default=2, ge=1, le=3)
+    seed: int = Field(default=42, ge=0, le=1000000)
+
 
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=8000)
@@ -379,6 +387,17 @@ def train_rnn(request: RNNTrainingRequest):
         return train_tiny_rnn(
             request.sequences, request.labels, request.epochs,
             request.learning_rate, request.hidden_size, request.seed
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.post("/api/deep-learning/autoencoder")
+def train_autoencoder(request: AutoencoderTrainingRequest):
+    try:
+        return train_tiny_autoencoder(
+            request.samples, request.epochs, request.learning_rate,
+            request.latent_size, request.seed
         )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
