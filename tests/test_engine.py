@@ -3,7 +3,7 @@ import numpy as np
 
 from transformer.engine import (
     tokenize_text, stable_softmax, causal_mask,
-    sinusoidal_positions, build_attention_demo, math_calculation, fit_linear_regression,
+    sinusoidal_positions, build_attention_demo, math_calculation, fit_linear_regression, train_xor_network,
 )
 
 
@@ -42,6 +42,16 @@ class TransformerEngineTests(unittest.TestCase):
     def test_linear_regression_rejects_constant_x(self):
         with self.assertRaises(ValueError):
             fit_linear_regression([2, 2, 2], [1, 2, 3])
+
+    def test_xor_network_learns_xor(self):
+        result = train_xor_network(epochs=3000, learning_rate=0.8)
+        self.assertLess(result["final_loss"], result["initial_loss"])
+        self.assertEqual(result["accuracy"], 1.0)
+        self.assertEqual([row["prediction"] for row in result["samples"]], [0, 1, 1, 0])
+
+    def test_xor_network_rejects_invalid_epochs(self):
+        with self.assertRaises(ValueError):
+            train_xor_network(epochs=10)
 
     def test_cosine_similarity(self):
         result = math_calculation("cosine", [1, 0], [1, 0])

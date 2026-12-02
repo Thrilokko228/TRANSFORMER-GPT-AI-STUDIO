@@ -166,3 +166,55 @@ def fit_linear_regression(x_values: list, y_values: list) -> dict:
         "formula": "y_hat = slope * x + intercept",
         "explanation": "The least-squares solution chooses the line that minimizes the sum of squared residuals. This is a one-feature linear regression demonstration, not a trained neural network."
     }
+
+
+def train_xor_network(epochs: int = 3000, learning_rate: float = 0.8) -> dict:
+    """Train a tiny 2-4-1 sigmoid MLP on XOR using NumPy backpropagation."""
+    if not isinstance(epochs, (int, np.integer)) or not 100 <= epochs <= 10000:
+        raise ValueError("Epochs must be an integer between 100 and 10000.")
+    if not np.isfinite(learning_rate) or not 0.01 <= learning_rate <= 5.0:
+        raise ValueError("Learning rate must be between 0.01 and 5.0.")
+    x = np.array([[0., 0.], [0., 1.], [1., 0.], [1., 1.]])
+    y = np.array([[0.], [1.], [1.], [0.]])
+    rng = np.random.default_rng(seed=7)
+    w1 = rng.normal(0, 0.8, size=(2, 4))
+    b1 = np.zeros((1, 4))
+    w2 = rng.normal(0, 0.8, size=(4, 1))
+    b2 = np.zeros((1, 1))
+    sigmoid = lambda z: 1.0 / (1.0 + np.exp(-np.clip(z, -30, 30)))
+    history = []
+    initial_loss = None
+    interval = max(1, epochs // 40)
+    for epoch in range(1, epochs + 1):
+        hidden = sigmoid(x @ w1 + b1)
+        output = sigmoid(hidden @ w2 + b2)
+        loss = float(np.mean((output - y) ** 2))
+        if initial_loss is None:
+            initial_loss = loss
+        if epoch == 1 or epoch % interval == 0 or epoch == epochs:
+            history.append({"epoch": epoch, "loss": round(loss, 8)})
+        d_output = (2.0 / len(x)) * (output - y) * output * (1.0 - output)
+        grad_w2 = hidden.T @ d_output
+        grad_b2 = np.sum(d_output, axis=0, keepdims=True)
+        d_hidden = (d_output @ w2.T) * hidden * (1.0 - hidden)
+        grad_w1 = x.T @ d_hidden
+        grad_b1 = np.sum(d_hidden, axis=0, keepdims=True)
+        w2 -= learning_rate * grad_w2
+        b2 -= learning_rate * grad_b2
+        w1 -= learning_rate * grad_w1
+        b1 -= learning_rate * grad_b1
+    hidden = sigmoid(x @ w1 + b1)
+    output = sigmoid(hidden @ w2 + b2)
+    final_loss = float(np.mean((output - y) ** 2))
+    predictions = output.ravel()
+    labels = (predictions >= 0.5).astype(int)
+    return {
+        "architecture": "2 inputs → 4 sigmoid hidden neurons → 1 sigmoid output",
+        "epochs": epochs, "learning_rate": float(learning_rate),
+        "initial_loss": round(float(initial_loss), 8), "final_loss": round(final_loss, 8),
+        "accuracy": round(float(np.mean(labels == y.ravel())), 4),
+        "loss_history": history,
+        "samples": [{"inputs": row.astype(int).tolist(), "target": int(target[0]), "probability": round(float(prob), 6), "prediction": int(label)} for row, target, prob, label in zip(x, y, predictions, labels)],
+        "hidden_activations": np.round(hidden, 4).tolist(),
+        "note": "A small neural network trained from scratch on the four XOR examples using sigmoid activations, mean-squared error and backpropagation. It is a teaching demo, not a general-purpose pretrained model."
+    }
