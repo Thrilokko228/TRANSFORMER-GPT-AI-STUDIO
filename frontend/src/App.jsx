@@ -26,7 +26,7 @@ const nav = [
   ["Home", Activity], ["AI Foundations", BookOpen], ["Mathematics Lab", Calculator],
   ["Python Lab", Code2], ["Artificial Intelligence", BrainCircuit],
   ["Machine Learning", Gauge], ["Deep Learning", Layers3], ["Generative AI", Sparkles],
-  ["Transformer Lab", Network], ["Tokenizer Lab", ScanText], ["Attention Visualizer", Activity], ["Causal Mask Lab", Grid3X3], ["Positional Encoding Lab", Waves], ["GPT Architecture", BrainCircuit],
+  ["Transformer Lab", Network], ["Tokenizer Lab", ScanText], ["Attention Visualizer", Activity], ["Causal Mask Lab", Grid3X3], ["Positional Encoding Lab", Waves], ["GPT Architecture", BrainCircuit], ["Architecture Visualizer", Network],
   ["Embeddings Lab", ScanText], ["RAG Lab", Database], ["AI Agents Lab", Bot],
   ["AI Tutor", MessageSquare], ["Quizzes and Assessments", GraduationCap],
   ["Learning Progress", CheckCircle2], ["Settings", Settings]
@@ -218,6 +218,7 @@ function App() {
           {page === "Positional Encoding Lab" && <section><PageHeading eyebrow="SINUSOIDAL POSITION SIGNALS" title="Positional Encoding Lab" desc="Calculate the original Transformer sinusoidal positional encoding and compare values across positions and dimensions."/><div className="panel lab-panel"><div className="field-grid"><label>Sequence length <input type="number" min="1" max="64" value={positionLength} onChange={e=>{setPositionLength(e.target.value);setPositionResult(null);}}/></label><label>Embedding dimension <input type="number" min="2" max="128" step="2" value={positionDimension} onChange={e=>{setPositionDimension(e.target.value);setPositionResult(null);}}/></label></div><button className="primary" onClick={runPositions}>Calculate positional encoding <Waves size={15}/></button>{positionResult&&<><div className="matrix-section"><h3>Position × dimension values</h3><div className="table-scroll"><table><thead><tr><th>Position</th>{Array.from({length:positionResult.dimension},(_,i)=><th key={i}>d{i}</th>)}</tr></thead><tbody>{positionResult.encoding.map((row,i)=><tr key={i}><th>{i}</th>{row.map((v,j)=><td key={j} style={{background:"rgba(124,92,230,"+(0.08+Math.abs(v)*0.35)+")"}}>{Number(v).toFixed(3)}</td>)}</tr>)}</tbody></table></div></div><p className="disclaimer">{positionResult.note} Even dimensions use sine; odd dimensions use cosine. These values encode position, not semantic meaning.</p></>}</div></section>}
 
           {page === "GPT Architecture" && <section><PageHeading eyebrow="COMPARE THE THREE MAIN FAMILIES" title="GPT & Transformer Architectures" desc="Understand how information flows through encoder-only, decoder-only and encoder-decoder models."/><div className="architecture-grid"><Architecture title="BERT" kind="Encoder-only" desc="Uses bidirectional self-attention to build contextual representations. Commonly used for language understanding tasks." flow="Input → Embeddings → Bidirectional Encoder → Contextual representations"/><Architecture title="GPT" kind="Decoder-only" desc="Uses causal self-attention. It predicts the next token autoregressively and is widely used for text generation." flow="Input → Embeddings → Masked Decoder Blocks → Vocabulary logits → Next token"/><Architecture title="Original Transformer / T5" kind="Encoder-decoder" desc="The encoder processes source information. The decoder uses causal self-attention and cross-attention to generate an output sequence." flow="Source → Encoder → Encoder states → Decoder + Cross-attention → Output"/></div></section>}
+          {page === "Architecture Visualizer" && <ArchitectureExplorer/>}
 
           {page === "AI Tutor" && <section><PageHeading eyebrow="GEMINI-POWERED PROFESSOR" title="AI Learning Tutor" desc="Ask your actual question. The tutor uses the configured Gemini backend and recent conversation context."/><div className="panel tutor-panel"><div className="tutor-status"><span className={geminiReady?"pill success":"pill"}>{geminiReady?"API KEY CONFIGURED":"API KEY REQUIRED"}</span><span className="muted">{model}</span></div><label>Learning level<select value={level} onChange={e=>setLevel(e.target.value)}><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option></select></label><div className="chat-history">{messages.length===0&&<div className="empty-state"><Sparkles size={25}/><h3>What would you like to understand?</h3><p>For example: Explain Query, Key and Value using a simple sentence.</p></div>}{messages.map((m,i)=><div className={"chat-bubble "+m.role} key={i}><b>{m.role==="user"?"YOU":"AI TUTOR"}</b><p>{m.content}</p></div>)}{busy&&<div className="chat-bubble assistant"><b>AI TUTOR</b><p>Thinking…</p></div>}</div><form className="chat-input" onSubmit={sendMessage}><input value={message} onChange={e=>setMessage(e.target.value)} placeholder="Ask your AI/ML question…" disabled={busy}/><button className="primary" disabled={busy||!message.trim()}><Send size={16}/></button></form><p className="disclaimer">Your Gemini API key remains on the backend. API access and quotas depend on Google's current account terms.</p></div></section>}
 
@@ -234,6 +235,64 @@ function App() {
       </main>
     </div>
   );
+}
+
+
+const architectureLessons = {
+  "Encoder-only": {
+    title:"BERT-style encoder", purpose:"Build contextual representations using both left and right context.",
+    input:"Input tokens", layers:[
+      ["Token + position embeddings","Convert token IDs into vectors and add position information.","Each input position receives a token vector combined with its position signal."],
+      ["Multi-head self-attention","Let each token gather information from every input position.","Attention is bidirectional: a token can use words before and after it."],
+      ["Add & layer normalization","Add the residual connection and normalize activations.","Residual paths help information and gradients move through deep networks."],
+      ["Feed-forward network","Apply a position-wise nonlinear transformation.","The same feed-forward network is applied independently at every sequence position."],
+      ["Repeat encoder blocks","Stack multiple attention and feed-forward blocks.","Each block refines the contextual representation."],
+      ["Contextual output vectors","Return a vector for each input token.","These vectors can support classification, tagging and retrieval tasks."]
+    ], output:"Contextual token representations"
+  },
+  "Decoder-only": {
+    title:"GPT-style decoder", purpose:"Predict the next token from the tokens that came before it.",
+    input:"Prompt / previous tokens", layers:[
+      ["Token + position embeddings","Map token IDs to vectors and encode their order.","The model starts with one representation per token position."],
+      ["Masked multi-head self-attention","Mix information only from the current and earlier positions.","A causal mask blocks future positions so training matches left-to-right generation."],
+      ["Add & layer normalization","Preserve a residual path and stabilize each block.","The residual connection adds the sublayer input back to its output."],
+      ["Feed-forward network","Transform each position's features with a nonlinear network.","This expands and projects features independently at each token position."],
+      ["Repeat decoder blocks","Apply many masked-attention and feed-forward layers.","Modern GPT-style models stack decoder blocks to build richer context."],
+      ["Final normalization + linear head","Convert the final hidden state into vocabulary scores.","The final position provides logits for the next-token prediction."],
+      ["Softmax + decoding","Turn logits into probabilities and select a token.","Greedy decoding or sampling chooses a token, which is appended to the context."]
+    ], output:"Next-token probabilities → selected token"
+  },
+  "Encoder-decoder": {
+    title:"Original Transformer / T5-style", purpose:"Transform an input sequence into a related output sequence.",
+    input:"Source sequence", layers:[
+      ["Source embeddings + positions","Represent the source tokens and their order.","The encoder receives the complete source sequence."],
+      ["Encoder self-attention","Let source tokens exchange information bidirectionally.","Every source token can attend to all source positions."],
+      ["Encoder feed-forward blocks","Refine each source position's representation.","The final encoder states summarize source context."],
+      ["Target embeddings + causal mask","Represent generated target tokens without exposing future outputs.","The decoder sees only earlier target positions during generation."],
+      ["Decoder masked self-attention","Build context from the target prefix.","Causal masking preserves autoregressive output generation."],
+      ["Cross-attention","Let target positions attend to encoder output states.","Decoder queries use encoder keys and values to retrieve source information."],
+      ["Decoder feed-forward + output head","Refine target states and produce vocabulary logits.","The model predicts the next target token and repeats until completion."]
+    ], output:"Generated target sequence"
+  }
+};
+function ArchitectureExplorer(){
+  const [family,setFamily]=useState("Decoder-only");
+  const [selected,setSelected]=useState(0);
+  const model=architectureLessons[family];
+  const current=model.layers[selected];
+  return <section className="architecture-explorer">
+    <PageHeading eyebrow="INTERACTIVE MODEL ANATOMY" title="Architecture Visualizer" desc="Choose a Transformer family, select any layer, and inspect what information enters, what happens inside, and what comes out."/>
+    <div className="architecture-switcher">{Object.keys(architectureLessons).map(name=><button key={name} className={family===name?"architecture-choice active":"architecture-choice"} onClick={()=>{setFamily(name);setSelected(0);}}>{name}</button>)}</div>
+    <div className="architecture-intro"><div><span className="eyebrow">MODEL FAMILY</span><h2>{model.title}</h2><p>{model.purpose}</p></div><span className="pill">{model.layers.length} main stages</span></div>
+    <div className="architecture-flow-layout">
+      <div className="architecture-flow">
+        <div className="architecture-endpoint"><small>INPUT</small><b>{model.input}</b></div>
+        {model.layers.map((layer,i)=><div className="architecture-flow-step" key={layer[0]}><div className="architecture-arrow">↓</div><button className={selected===i?"architecture-node selected":"architecture-node"} onClick={()=>setSelected(i)}><span>{String(i+1).padStart(2,"0")}</span><b>{layer[0]}</b><small>{selected===i?"SELECTED · INSPECT DETAILS":"SELECT TO INSPECT"}</small></button></div>)}
+        <div className="architecture-arrow">↓</div><div className="architecture-endpoint output"><small>OUTPUT</small><b>{model.output}</b></div>
+      </div>
+      <aside className="architecture-detail panel"><span className="eyebrow">LAYER {selected+1} / {model.layers.length}</span><h2>{current[0]}</h2><p>{current[1]}</p><div className="architecture-detail-note"><b>What happens here?</b><p>{current[2]}</p></div><div className="architecture-detail-controls"><button className="secondary" disabled={selected===0} onClick={()=>setSelected(s=>s-1)}>Previous</button><button className="primary" disabled={selected===model.layers.length-1} onClick={()=>setSelected(s=>s+1)}>Next layer <ChevronRight size={14}/></button></div><p className="disclaimer">Conceptual architecture diagram. It explains the data flow; it does not run pretrained BERT, GPT or T5 weights.</p></aside>
+    </div>
+  </section>;
 }
 
 function Home({progressPercent,geminiReady,navigate,completed}) {
