@@ -4,7 +4,7 @@
 
 - AI Foundations and core Artificial Intelligence concepts courses.
 - Python fundamentals examples with expected outputs (no arbitrary execution).
-- Mathematics operations.
+- Six mathematics foundations topics plus live NumPy operations.
 - Supervised linear regression and logistic classification, plus unsupervised k-means.
 - Deep-learning XOR MLP, tiny 4×4 CNN, vanilla RNN sequence classification and compact autoencoder training with backpropagation/backpropagation through time.
 - Conceptual ANN, CNN, RNN, LSTM, GRU, autoencoder, GAN and diffusion architecture explorer.
@@ -16,7 +16,7 @@
 - Authenticated, per-user persistent SQLite vector store with exact cosine search, upsert and delete APIs.
 - Labelled RAG retrieval evaluation using Precision@k, Recall@k, Mean Reciprocal Rank and Hit Rate.
 - Deterministic safe agent simulator plus optional Gemini function-calling agent restricted to three allowlisted local tools and a maximum of three tool rounds.
-- 18-question assessment bank and SQLite lesson progress.
+- 28-question assessment bank and SQLite lesson progress.
 - Optional Gemini tutor.
 - Username/password accounts with salted PBKDF2 hashes, signed expiring bearer tokens, and per-user lesson progress (guest progress retained).
 - Docker Compose self-hosting baseline with Nginx frontend/API proxy, configurable persistent SQLite path and named data volume; both images are built in CI.
