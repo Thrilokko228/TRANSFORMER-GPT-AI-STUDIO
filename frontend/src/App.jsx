@@ -45,7 +45,8 @@ const lessons = [
   ["softmax", "Softmax and probabilities", "Mathematics Lab"],
   ["gpt", "GPT decoder-only architecture", "GPT Architecture"],
   ["deep-learning-xor", "Train a neural network on XOR", "Deep Learning"],
-  ["embeddings-ppmi", "Build word embeddings from a corpus", "Embeddings Lab"]
+  ["embeddings-ppmi", "Build word embeddings from a corpus", "Embeddings Lab"],
+  ["generative-decoding", "Autoregressive generation and sampling", "Generative AI"]
 ];
 
 async function api(path, options = {}) {
@@ -90,6 +91,13 @@ function App() {
   const [embeddingDimension, setEmbeddingDimension] = useState(8);
   const [embeddingFocus, setEmbeddingFocus] = useState("cat");
   const [embeddingResult, setEmbeddingResult] = useState(null);
+  const [generationCorpus, setGenerationCorpus] = useState("the cat sat on the mat the cat ate fish the dog sat on the rug the dog ate food the bird sat in the tree the bird ate seeds");
+  const [generationPrompt, setGenerationPrompt] = useState("the cat");
+  const [generationTokens, setGenerationTokens] = useState(20);
+  const [generationTemperature, setGenerationTemperature] = useState(1);
+  const [generationTopK, setGenerationTopK] = useState(5);
+  const [generationTopP, setGenerationTopP] = useState(0.9);
+  const [generationResult, setGenerationResult] = useState(null);
   const [messages, setMessages] = useState([]);
   const [message, setMessage] = useState("");
   const [level, setLevel] = useState("beginner");
@@ -136,6 +144,10 @@ function App() {
       const result = await api("/api/ml/linear-regression", { method: "POST", body: JSON.stringify({ x, y }) });
       setRegressionResult({ ...result, x, y });
     } catch (e) { setError(e.message || "Enter valid JSON arrays."); }
+  }
+  async function runGeneration() {
+    try { setError(""); setGenerationResult(null); const result = await api("/api/generative/bigram", { method: "POST", body: JSON.stringify({ corpus: generationCorpus, prompt: generationPrompt, max_tokens: Number(generationTokens), temperature: Number(generationTemperature), top_k: Number(generationTopK), top_p: Number(generationTopP), seed: 42 }) }); setGenerationResult(result); await markLesson("generative-decoding", true); }
+    catch (e) { setError(e.message); }
   }
   async function runEmbeddings() {
     try { setError(""); setEmbeddingResult(null); const result = await api("/api/embeddings/ppmi", { method: "POST", body: JSON.stringify({ text: embeddingText, window_size: Number(embeddingWindow), dimension: Number(embeddingDimension), focus_word: embeddingFocus }) }); setEmbeddingResult(result); await markLesson("embeddings-ppmi", true); }
@@ -194,7 +206,7 @@ function App() {
       <aside className="sidebar">
         <div className="brand"><div className="brand-mark"><BrainCircuit size={23}/></div><div><b>TRANSFORMER</b><span>GPT AI STUDIO</span></div></div>
         <div className="side-label">LEARNING WORKSPACE</div>
-        <nav>{nav.map(([name, Icon]) => <button key={name} className={page === name ? "nav-link active" : "nav-link"} onClick={() => navigate(name)}><Icon size={16}/><span>{name}</span>{["Python Lab","Artificial Intelligence","Generative AI","RAG Lab","AI Agents Lab"].includes(name) && <i className="soon-dot"/>}</button>)}</nav>
+        <nav>{nav.map(([name, Icon]) => <button key={name} className={page === name ? "nav-link active" : "nav-link"} onClick={() => navigate(name)}><Icon size={16}/><span>{name}</span>{["Python Lab","Artificial Intelligence","RAG Lab","AI Agents Lab"].includes(name) && <i className="soon-dot"/>}</button>)}</nav>
         <div className="side-bottom"><span className={health === "Online" ? "status-dot" : "status-dot off"}/><span>Backend {health}</span><p>Learn it. Calculate it. Understand it.</p></div>
       </aside>
       <main className="main-area">
@@ -204,6 +216,7 @@ function App() {
 
           {page === "AI Foundations" && <FoundationsCourse completedIds={completedIds} markLesson={markLesson}/>}
           {page === "Deep Learning" && <DeepLearningLab epochs={xorEpochs} setEpochs={setXorEpochs} learningRate={xorLearningRate} setLearningRate={setXorLearningRate} result={xorResult} run={runXorTraining}/>}
+          {page === "Generative AI" && <GenerativeAILab corpus={generationCorpus} setCorpus={setGenerationCorpus} prompt={generationPrompt} setPrompt={setGenerationPrompt} maxTokens={generationTokens} setMaxTokens={setGenerationTokens} temperature={generationTemperature} setTemperature={setGenerationTemperature} topK={generationTopK} setTopK={setGenerationTopK} topP={generationTopP} setTopP={setGenerationTopP} result={generationResult} run={runGeneration}/>}
           {page === "Embeddings Lab" && <EmbeddingsLab corpus={embeddingText} setCorpus={setEmbeddingText} windowSize={embeddingWindow} setWindowSize={setEmbeddingWindow} dimension={embeddingDimension} setDimension={setEmbeddingDimension} focusWord={embeddingFocus} setFocusWord={setEmbeddingFocus} result={embeddingResult} run={runEmbeddings}/>}
           {page === "Home" && <Home progressPercent={progressPercent} geminiReady={geminiReady} navigate={navigate} completed={completedIds.size}/>}
           {page === "Transformer Lab" && <section>
@@ -268,7 +281,7 @@ function App() {
           {page === "Settings" && <section><PageHeading eyebrow="APPLICATION STATUS" title="Settings" desc="Check backend connectivity and configure the tutor securely."/><div className="panel settings-panel"><div className="setting-row"><span>Backend status</span><b>{health}</b></div><div className="setting-row"><span>Gemini API</span><b>{geminiReady?"Configured":"Not configured"}</b></div><div className="setting-row"><span>Configured model</span><b>{model||"Unavailable"}</b></div><div className="setting-row"><span>Progress storage</span><b>SQLite on backend</b></div><p className="disclaimer"><LockKeyhole size={14}/> Add GEMINI_API_KEY only to the private backend .env file. Never place it in frontend source code or commit it to GitHub.</p></div></section>}
 
           {page==="Python Lab"&&<ComingSoon title="Python Lab" reason="A secure isolated execution sandbox is not configured in this repository. Running arbitrary Python inside the FastAPI process would be unsafe, so this module is intentionally not presented as working."/>}
-          {["Artificial Intelligence","Generative AI","RAG Lab","AI Agents Lab"].includes(page)&&<ComingSoon title={page} reason="This module is planned in the learning roadmap but its interactive lessons and experiments have not yet been implemented. It is intentionally marked incomplete rather than showing fake functionality."/>}
+          {["Artificial Intelligence","RAG Lab","AI Agents Lab"].includes(page)&&<ComingSoon title={page} reason="This module is planned in the learning roadmap but its interactive lessons and experiments have not yet been implemented. It is intentionally marked incomplete rather than showing fake functionality."/>}
           <footer>TRANSFORMER GPT AI STUDIO <span>Educational calculations • Not a pretrained GPT model</span></footer>
         </div>
       </main>
@@ -353,6 +366,14 @@ function FoundationsCourse({completedIds,markLesson}) {
       <article className="panel foundation-content"><span className="eyebrow">LESSON {selected+1} OF {foundationLessons.length}</span><h2>{lesson.title}</h2><p className="foundation-goal">{lesson.goal}</p><div className="foundation-section"><h3>Explanation</h3><p>{lesson.body}</p></div><div className="foundation-example"><b>Example</b><p>{lesson.example}</p></div><div className="foundation-takeaway"><b>Remember</b><p>{lesson.takeaway}</p></div><div className="stage-controls"><button className="secondary" disabled={selected===0} onClick={()=>setSelected(i=>i-1)}>Previous lesson</button><button className={done?"secondary":"primary"} onClick={()=>markLesson(lesson.id,!done)}>{done?"Mark incomplete":"Mark lesson complete"}</button><button className="primary" disabled={selected===foundationLessons.length-1} onClick={()=>setSelected(i=>i+1)}>Next lesson <ChevronRight size={14}/></button></div><p className="disclaimer">Learning note: these lessons introduce core concepts. Later labs will provide hands-on experiments with real datasets and models.</p></article>
     </div>
   </section>;
+}
+
+function GenerativeAILab({corpus,setCorpus,prompt,setPrompt,maxTokens,setMaxTokens,temperature,setTemperature,topK,setTopK,topP,setTopP,result,run}) {
+  return <section><PageHeading eyebrow="AUTOREGRESSIVE TEXT GENERATION · SAMPLING" title="Generative AI Lab" desc="Train a tiny next-word model from a corpus and explore how temperature, top-k and top-p change token sampling."/><div className="panel lab-panel"><label className="embedding-corpus-label">Training corpus<textarea rows={5} value={corpus} onChange={e=>setCorpus(e.target.value)}/></label><div className="generation-controls"><label>Starting prompt<input value={prompt} onChange={e=>setPrompt(e.target.value)}/></label><label>New tokens<input type="number" min="1" max="50" value={maxTokens} onChange={e=>setMaxTokens(Math.max(1,Math.min(50,Number(e.target.value)||1)))}/></label><label>Temperature <b>{Number(temperature).toFixed(2)}</b><input type="range" min="0.1" max="2.5" step="0.05" value={temperature} onChange={e=>setTemperature(Number(e.target.value))}/></label><label>Top-k<input type="number" min="1" max="20" value={topK} onChange={e=>setTopK(Math.max(1,Math.min(20,Number(e.target.value)||1)))}/></label><label>Top-p <b>{Number(topP).toFixed(2)}</b><input type="range" min="0.1" max="1" step="0.05" value={topP} onChange={e=>setTopP(Number(e.target.value))}/></label><button className="primary" onClick={run}>Generate text <Play size={14}/></button></div>{result&&<GenerationResult data={result}/>}<div className="foundation-takeaway"><b>How decoding controls work</b><p>Temperature rescales the next-token distribution. Top-k keeps only the k highest-probability candidates. Top-p keeps the smallest high-probability set whose cumulative probability reaches p. The model then samples one token and repeats.</p></div><p className="disclaimer">This is a small corpus-trained word-level bigram model for learning autoregressive sampling. It is not an LLM, GPT, or a pretrained language model.</p></div></section>;
+}
+
+function GenerationResult({data}) {
+  return <div className="result-card"><span className="eyebrow">GENERATED OUTPUT</span><div className="generated-text">{data.generated_text}</div><div className="attention-focus-grid"><div className="attention-focus-card"><small>VOCABULARY</small><h3>{data.vocabulary_size}</h3><p>Unique training tokens</p></div><div className="attention-focus-card"><small>TEMPERATURE</small><h3>{data.settings.temperature.toFixed(2)}</h3><p>Sampling randomness</p></div><div className="attention-focus-card"><small>GENERATED</small><h3>{data.settings.max_tokens}</h3><p>New tokens sampled</p></div></div><h3>Step-by-step token sampling</h3><div className="generation-steps">{data.steps.map(step=><article key={step.step} className="generation-step"><div><small>STEP {step.step} · CONTEXT: {step.context}</small><b>Selected: {step.chosen}</b></div><div className="generation-candidates">{step.candidates.map(candidate=><span key={candidate.token}>{candidate.token} <b>{(candidate.probability*100).toFixed(1)}%</b></span>)}</div></article>)}</div><p className="muted">{data.note}</p></div>;
 }
 
 function EmbeddingsLab({corpus,setCorpus,windowSize,setWindowSize,dimension,setDimension,focusWord,setFocusWord,result,run}) {
