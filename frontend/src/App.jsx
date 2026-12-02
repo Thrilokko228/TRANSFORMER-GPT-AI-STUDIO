@@ -63,7 +63,7 @@ const lessons = [
 async function api(path, options = {}) {
   const response = await fetch(API + path, {
     ...options,
-    headers: { "Content-Type": "application/json", ...(options.headers || {}) }
+    headers: { "Content-Type": "application/json", ...(sessionStorage.getItem("studio_token") ? { Authorization: `Bearer ${sessionStorage.getItem("studio_token")}` } : {}), ...(options.headers || {}) }
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.detail || "The request failed.");
@@ -139,11 +139,17 @@ A RAG pipeline commonly splits documents into chunks, creates embeddings, retrie
   const [answers, setAnswers] = useState({});
   const [quizResult, setQuizResult] = useState(null);
   const [progress, setProgress] = useState({ items: [], completed_count: 0, tracked_count: 0 });
+  const [account, setAccount] = useState(null);
+  const [authMode, setAuthMode] = useState("login");
+  const [authUsername, setAuthUsername] = useState("");
+  const [authPassword, setAuthPassword] = useState("");
+  const [authBusy, setAuthBusy] = useState(false);
 
   useEffect(() => {
     api("/api/system/status").then(d => {
       setHealth("Online"); setGeminiReady(Boolean(d.gemini_configured)); setModel(d.model || "");
     }).catch(() => setHealth("Offline"));
+    api("/api/auth/me").then(d => setAccount(d.user || null)).catch(() => {});
     api("/api/progress").then(setProgress).catch(() => {});
     api("/api/quiz").then(d => setQuiz(d.questions || [])).catch(() => {});
   }, []);
@@ -224,6 +230,23 @@ A RAG pipeline commonly splits documents into chunks, creates embeddings, retrie
       setPositionResult(result);
     } catch (e) { setError(e.message); }
   }
+  async function submitAuth(e) {
+    e.preventDefault();
+    if (authBusy) return;
+    setAuthBusy(true); setError("");
+    try {
+      const endpoint = authMode === "register" ? "/api/auth/register" : "/api/auth/login";
+      const data = await api(endpoint, { method: "POST", body: JSON.stringify({ username: authUsername.trim(), password: authPassword }) });
+      sessionStorage.setItem("studio_token", data.access_token);
+      setAccount(data.user); setAuthPassword("");
+      setProgress(await api("/api/progress"));
+    } catch (err) { setError(err.message); }
+    finally { setAuthBusy(false); }
+  }
+  async function signOut() {
+    sessionStorage.removeItem("studio_token"); setAccount(null);
+    try { setProgress(await api("/api/progress")); } catch {}
+  }
   async function markLesson(id, completed) {
     try {
       await api("/api/progress", { method: "POST", body: JSON.stringify({ lesson_id: id, completed }) });
@@ -259,7 +282,7 @@ A RAG pipeline commonly splits documents into chunks, creates embeddings, retrie
         <div className="side-bottom"><span className={health === "Online" ? "status-dot" : "status-dot off"}/><span>Backend {health}</span><p>Learn it. Calculate it. Understand it.</p></div>
       </aside>
       <main className="main-area">
-        <header className="topbar"><div><span>AI STUDIO</span><b>/</b>{page}</div><div className="top-meta"><span className="connection"><i className={health === "Online" ? "status-dot" : "status-dot off"}/>{health}</span><span className="avatar">T</span></div></header>
+        <header className="topbar"><div><span>AI STUDIO</span><b>/</b>{page}</div><div className="top-meta"><span className="connection"><i className={health === "Online" ? "status-dot" : "status-dot off"}/>{health}</span><button className="account-trigger" onClick={() => navigate("Account")}>{account ? account.username : "Sign in"}</button></div></header>
         <div className="page-content">
           {error && <div className="error-banner" role="alert">{error}<button onClick={() => setError("")}>Dismiss</button></div>}
 
@@ -271,6 +294,7 @@ A RAG pipeline commonly splits documents into chunks, creates embeddings, retrie
           {page === "Generative AI" && <GenerativeAILab corpus={generationCorpus} setCorpus={setGenerationCorpus} prompt={generationPrompt} setPrompt={setGenerationPrompt} maxTokens={generationTokens} setMaxTokens={setGenerationTokens} temperature={generationTemperature} setTemperature={setGenerationTemperature} topK={generationTopK} setTopK={setGenerationTopK} topP={generationTopP} setTopP={setGenerationTopP} result={generationResult} run={runGeneration}/>}
           {page === "Embeddings Lab" && <EmbeddingsLab corpus={embeddingText} setCorpus={setEmbeddingText} windowSize={embeddingWindow} setWindowSize={setEmbeddingWindow} dimension={embeddingDimension} setDimension={setEmbeddingDimension} focusWord={embeddingFocus} setFocusWord={setEmbeddingFocus} result={embeddingResult} run={runEmbeddings}/>}
           {page === "Home" && <Home progressPercent={progressPercent} geminiReady={geminiReady} navigate={navigate} completed={completedIds.size}/>}
+          {page === "Account" && <section className="account-page"><PageHeading eyebrow="YOUR LEARNING PROFILE" title="Account" desc="Sign in to keep lesson progress separate from guest sessions, or create a new account."/><div className="panel account-panel">{account ? <><span className="pill">SIGNED IN</span><h2>{account.username}</h2><p>Your completed lessons are saved to this account on this backend database.</p><button className="primary-button" onClick={signOut}>Sign out</button></> : <><div className="auth-tabs"><button className={authMode === "login" ? "active" : ""} onClick={() => setAuthMode("login")}>Sign in</button><button className={authMode === "register" ? "active" : ""} onClick={() => setAuthMode("register")}>Create account</button></div><form className="auth-form" onSubmit={submitAuth}><label>Username<input value={authUsername} onChange={e => setAuthUsername(e.target.value)} minLength={3} maxLength={30} pattern="[A-Za-z0-9_.-]+" required autoComplete="username" placeholder="your_username"/></label><label>Password<input type="password" value={authPassword} onChange={e => setAuthPassword(e.target.value)} minLength={authMode === "register" ? 10 : 1} maxLength={128} required autoComplete={authMode === "register" ? "new-password" : "current-password"} placeholder={authMode === "register" ? "At least 10 characters" : "Your password"}/></label><button className="primary-button" type="submit" disabled={authBusy}>{authBusy ? "Please wait…" : authMode === "register" ? "Create account" : "Sign in"}</button></form><p className="disclaimer">Passwords are stored as salted PBKDF2 hashes. Sessions last seven days. Use a unique password.</p></>}</div></section>}
           {page === "Transformer Lab" && <section>
             <div className="page-heading"><div><span className="eyebrow">14-STAGE CONNECTED PIPELINE</span><h1>Transformer Lab</h1><p>Follow how input text moves through a Transformer. Select any stage to learn its role.</p></div><span className="pill">EDUCATIONAL MODEL</span></div>
             <div className="pipeline-layout">
