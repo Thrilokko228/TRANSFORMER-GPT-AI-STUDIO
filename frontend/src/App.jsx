@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   Activity, BrainCircuit, MessageSquare, Network, ScanText, Send, Sparkles,
   BookOpen, Calculator, GraduationCap, Layers3, Gauge, CheckCircle2,
-  ChevronRight, Play, RotateCcw, Code2, Database, Bot, Settings, LockKeyhole
+  ChevronRight, Play, RotateCcw, Code2, Database, Bot, Settings, LockKeyhole, Grid3X3, Waves
 } from "lucide-react";
 
 const API = "";
@@ -26,7 +26,7 @@ const nav = [
   ["Home", Activity], ["AI Foundations", BookOpen], ["Mathematics Lab", Calculator],
   ["Python Lab", Code2], ["Artificial Intelligence", BrainCircuit],
   ["Machine Learning", Gauge], ["Deep Learning", Layers3], ["Generative AI", Sparkles],
-  ["Transformer Lab", Network], ["GPT Architecture", BrainCircuit],
+  ["Transformer Lab", Network], ["Tokenizer Lab", ScanText], ["Attention Visualizer", Activity], ["Causal Mask Lab", Grid3X3], ["Positional Encoding Lab", Waves], ["GPT Architecture", BrainCircuit],
   ["Embeddings Lab", ScanText], ["RAG Lab", Database], ["AI Agents Lab", Bot],
   ["AI Tutor", MessageSquare], ["Quizzes and Assessments", GraduationCap],
   ["Learning Progress", CheckCircle2], ["Settings", Settings]
@@ -63,7 +63,7 @@ function App() {
   const [causal, setCausal] = useState(true);
   const [stage, setStage] = useState(0);
   const [maskLength, setMaskLength] = useState(5);
-  const [mask, setMask] = useState(null);
+  const [mask, setMask] = useState(null);\n  const [positionLength, setPositionLength] = useState(6);\n  const [positionDimension, setPositionDimension] = useState(8);\n  const [positionResult, setPositionResult] = useState(null);
   const [mathOperation, setMathOperation] = useState("softmax");
   const [mathValues, setMathValues] = useState("[2, 1, 0.1]");
   const [mathSecond, setMathSecond] = useState("[1, 2, 3]");
@@ -168,6 +168,10 @@ function App() {
           {page === "Tokenizer Lab" && <section><PageHeading eyebrow="TEXT TO TOKEN IDS" title="Tokenizer Lab" desc="Inspect tokens, token IDs and the vocabulary created for your input."/><div className="panel lab-panel"><label>Input text<textarea value={text} onChange={e=>setText(e.target.value)} rows={3}/></label><div className="actions"><button className="primary" onClick={runTokenizer}>Run tokenizer <Play size={14}/></button><button className="secondary" onClick={()=>{setText("Transformers learn relationships between tokens.");setTokens(null);}}>Reset <RotateCcw size={14}/></button></div>{tokens&&<TokenOutput data={tokens}/>}<p className="disclaimer">Accuracy note: this is a transparent regex tokenizer for teaching. It is not GPT's BPE tokenizer and does not reproduce GPT token IDs.</p></div></section>}
 
           {page === "Attention Visualizer" && <section><PageHeading eyebrow="Q K V → SCORES → SOFTMAX → OUTPUT" title="Self-Attention Visualizer" desc="Calculate scaled dot-product attention with seeded illustrative projection weights."/><div className="panel lab-panel"><label>Input text<textarea value={text} onChange={e=>setText(e.target.value)} rows={2}/></label><label className="check-label"><input type="checkbox" checked={causal} onChange={e=>setCausal(e.target.checked)}/> Apply causal mask (block future tokens)</label><button className="primary" onClick={runAttention}>Calculate attention</button>{attention&&<><p className="disclaimer">{attention.explanation}</p><Matrix title="Attention weights" tokens={attention.tokens} values={attention.attention_matrix}/><Matrix title="Scaled attention scores" tokens={attention.tokens} values={attention.scores}/><h3>Output representation</h3><pre>{JSON.stringify(attention.output,null,2)}</pre></>}</div></section>}
+
+          {page === "Causal Mask Lab" && <section><PageHeading eyebrow="AUTOREGRESSIVE ATTENTION" title="Causal Mask Lab" desc="Generate a lower-triangular mask and inspect which token positions can see each other."/><div className="panel lab-panel"><label>Sequence length <input type="number" min="1" max="64" value={maskLength} onChange={e=>{setMaskLength(e.target.value);setMask(null);}}/></label><button className="primary" onClick={runMask}>Generate causal mask <Grid3X3 size={15}/></button>{mask&&<><div className="matrix-section"><h3>Visibility matrix</h3><p className="muted">1 = visible · 0 = blocked future position</p><div className="heatmap-grid" style={{gridTemplateColumns:"repeat("+mask.sequence_length+", minmax(34px,1fr))"}}>{mask.mask.flatMap((row,i)=>row.map((v,j)=><div key={i+"-"+j} className={v?"heat-cell visible":"heat-cell blocked"} title={"Query "+(i+1)+", key "+(j+1)}>{v}</div>))}</div><div className="heat-legend"><span><i className="legend-visible"/> Visible</span><span><i className="legend-blocked"/> Future token blocked</span></div></div><p className="disclaimer">At position i, causal attention permits keys at positions 0 through i. This prevents the decoder from using future tokens during next-token prediction.</p></>}</div></section>}
+
+          {page === "Positional Encoding Lab" && <section><PageHeading eyebrow="SINUSOIDAL POSITION SIGNALS" title="Positional Encoding Lab" desc="Calculate the original Transformer sinusoidal positional encoding and compare values across positions and dimensions."/><div className="panel lab-panel"><div className="field-grid"><label>Sequence length <input type="number" min="1" max="64" value={positionLength} onChange={e=>{setPositionLength(e.target.value);setPositionResult(null);}}/></label><label>Embedding dimension <input type="number" min="2" max="128" step="2" value={positionDimension} onChange={e=>{setPositionDimension(e.target.value);setPositionResult(null);}}/></label></div><button className="primary" onClick={runPositions}>Calculate positional encoding <Waves size={15}/></button>{positionResult&&<><div className="matrix-section"><h3>Position × dimension values</h3><div className="table-scroll"><table><thead><tr><th>Position</th>{Array.from({length:positionResult.dimension},(_,i)=><th key={i}>d{i}</th>)}</tr></thead><tbody>{positionResult.encoding.map((row,i)=><tr key={i}><th>{i}</th>{row.map((v,j)=><td key={j} style={{background:"rgba(124,92,230,"+(0.08+Math.abs(v)*0.35)+")"}}>{Number(v).toFixed(3)}</td>)}</tr>)}</tbody></table></div></div><p className="disclaimer">{positionResult.note} Even dimensions use sine; odd dimensions use cosine. These values encode position, not semantic meaning.</p></>}</div></section>}
 
           {page === "GPT Architecture" && <section><PageHeading eyebrow="COMPARE THE THREE MAIN FAMILIES" title="GPT & Transformer Architectures" desc="Understand how information flows through encoder-only, decoder-only and encoder-decoder models."/><div className="architecture-grid"><Architecture title="BERT" kind="Encoder-only" desc="Uses bidirectional self-attention to build contextual representations. Commonly used for language understanding tasks." flow="Input → Embeddings → Bidirectional Encoder → Contextual representations"/><Architecture title="GPT" kind="Decoder-only" desc="Uses causal self-attention. It predicts the next token autoregressively and is widely used for text generation." flow="Input → Embeddings → Masked Decoder Blocks → Vocabulary logits → Next token"/><Architecture title="Original Transformer / T5" kind="Encoder-decoder" desc="The encoder processes source information. The decoder uses causal self-attention and cross-attention to generate an output sequence." flow="Source → Encoder → Encoder states → Decoder + Cross-attention → Output"/></div></section>}
 
