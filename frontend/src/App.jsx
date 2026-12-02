@@ -60,6 +60,7 @@ function App() {
   const [text, setText] = useState("The animal did not cross the road because it was tired.");
   const [tokens, setTokens] = useState(null);
   const [attention, setAttention] = useState(null);
+  const [selectedQuery, setSelectedQuery] = useState(0);
   const [causal, setCausal] = useState(true);
   const [stage, setStage] = useState(0);
   const [maskLength, setMaskLength] = useState(5);
@@ -97,7 +98,7 @@ function App() {
     catch (e) { setError(e.message); }
   }
   async function runAttention() {
-    try { setError(""); const d = await api("/api/attention", { method: "POST", body: JSON.stringify({ text, causal }) }); setAttention(d); }
+    try { setError(""); const d = await api("/api/attention", { method: "POST", body: JSON.stringify({ text, causal }) }); setAttention(d); setSelectedQuery(0); }
     catch (e) { setError(e.message); }
   }
   async function runMath() {
@@ -184,7 +185,33 @@ function App() {
 
           {page === "Tokenizer Lab" && <section><PageHeading eyebrow="TEXT TO TOKEN IDS" title="Tokenizer Lab" desc="Inspect tokens, token IDs and the vocabulary created for your input."/><div className="panel lab-panel"><label>Input text<textarea value={text} onChange={e=>setText(e.target.value)} rows={3}/></label><div className="actions"><button className="primary" onClick={runTokenizer}>Run tokenizer <Play size={14}/></button><button className="secondary" onClick={()=>{setText("Transformers learn relationships between tokens.");setTokens(null);}}>Reset <RotateCcw size={14}/></button></div>{tokens&&<TokenOutput data={tokens}/>}<p className="disclaimer">Accuracy note: this is a transparent regex tokenizer for teaching. It is not GPT's BPE tokenizer and does not reproduce GPT token IDs.</p></div></section>}
 
-          {page === "Attention Visualizer" && <section><PageHeading eyebrow="Q K V → SCORES → SOFTMAX → OUTPUT" title="Self-Attention Visualizer" desc="Calculate scaled dot-product attention with seeded illustrative projection weights."/><div className="panel lab-panel"><label>Input text<textarea value={text} onChange={e=>setText(e.target.value)} rows={2}/></label><label className="check-label"><input type="checkbox" checked={causal} onChange={e=>setCausal(e.target.checked)}/> Apply causal mask (block future tokens)</label><button className="primary" onClick={runAttention}>Calculate attention</button>{attention&&<><p className="disclaimer">{attention.explanation}</p><Matrix title="Attention weights" tokens={attention.tokens} values={attention.attention_matrix}/><Matrix title="Scaled attention scores" tokens={attention.tokens} values={attention.scores}/><h3>Output representation</h3><pre>{JSON.stringify(attention.output,null,2)}</pre></>}</div></section>}
+          {page === "Attention Visualizer" && <section>
+            <PageHeading eyebrow="Q K V → SCORES → SOFTMAX → OUTPUT" title="Self-Attention Visualizer" desc="Inspect how one token queries every allowed token, turns scores into probabilities, and combines value vectors."/>
+            <div className="panel lab-panel">
+              <label>Input text<textarea value={text} onChange={e=>setText(e.target.value)} rows={2}/></label>
+              <label className="check-label"><input type="checkbox" checked={causal} onChange={e=>{setCausal(e.target.checked);setAttention(null);}}/> Apply causal mask (block future tokens)</label>
+              <button className="primary" onClick={runAttention}>Calculate attention <Activity size={15}/></button>
+              {attention&&<>
+                <p className="disclaimer">{attention.explanation}</p>
+                <div className="attention-inspector">
+                  <div className="attention-inspector-heading"><div><span className="eyebrow">STEP 1 · CHOOSE A QUERY TOKEN</span><h3>Which token is paying attention?</h3></div><span className="pill">{attention.tokens.length} tokens</span></div>
+                  <div className="attention-token-picker">{attention.tokens.map((token,i)=><button type="button" key={i} className={selectedQuery===i?"attention-token active":"attention-token"} onClick={()=>setSelectedQuery(i)}><small>POSITION {i}</small><b>{token}</b></button>)}</div>
+                  <div className="attention-focus-grid">
+                    <div className="attention-focus-card"><span className="eyebrow">QUERY (Q)</span><h3>{attention.tokens[selectedQuery]}</h3><p>The selected token asks what information it needs.</p></div>
+                    <div className="attention-focus-card"><span className="eyebrow">KEYS (K)</span><h3>{attention.tokens.length} candidates</h3><p>Every key is compared with the selected query using a dot product.</p></div>
+                    <div className="attention-focus-card"><span className="eyebrow">VALUES (V)</span><h3>Information vectors</h3><p>The final weights determine how much of each value is combined.</p></div>
+                  </div>
+                  <div className="attention-inspector-heading"><div><span className="eyebrow">STEP 2 · ATTENTION DISTRIBUTION</span><h3>Where does “{attention.tokens[selectedQuery]}” look?</h3></div></div>
+                  <div className="attention-weight-list">{attention.tokens.map((token,i)=>{const weight=attention.attention_matrix[selectedQuery][i];const blocked=attention.causal&&i>selectedQuery;return <div className={blocked?"attention-weight-row blocked":"attention-weight-row"} key={i}><span className="attention-weight-token">{token}</span><div className="attention-weight-track"><i style={{width:(weight*100)+"%"}}/></div><b>{blocked?"Blocked":(weight*100).toFixed(1)+"%"}</b></div>})}</div>
+                  <p className="muted">Each row of the attention matrix sums to 1.0. With causal masking enabled, future positions receive zero probability.</p>
+                </div>
+                <Matrix title="Full attention weight matrix" tokens={attention.tokens} values={attention.attention_matrix}/>
+                <Matrix title="Scaled attention score matrix" tokens={attention.tokens} values={attention.scores}/>
+                <div className="attention-matrices"><Matrix title="Query vectors (Q)" tokens={Array.from({length:attention.queries[0].length},(_,i)=>"d"+i)} values={attention.queries}/><Matrix title="Key vectors (K)" tokens={Array.from({length:attention.keys[0].length},(_,i)=>"d"+i)} values={attention.keys}/><Matrix title="Value vectors (V)" tokens={Array.from({length:attention.values[0].length},(_,i)=>"d"+i)} values={attention.values}/></div>
+                <div className="result-card"><span className="eyebrow">STEP 3 · CONTEXTUAL OUTPUT</span><h3>Output vector for “{attention.tokens[selectedQuery]}”</h3><p className="muted">This vector is the weighted sum of all permitted value vectors for the selected query.</p><div className="attention-output-vector">{attention.output[selectedQuery].map((v,i)=><div key={i}><small>d{i}</small><b>{Number(v).toFixed(3)}</b></div>)}</div></div>
+              </>}
+            </div>
+          </section>}
 
           {page === "Causal Mask Lab" && <section><PageHeading eyebrow="AUTOREGRESSIVE ATTENTION" title="Causal Mask Lab" desc="Generate a lower-triangular mask and inspect which token positions can see each other."/><div className="panel lab-panel"><label>Sequence length <input type="number" min="1" max="64" value={maskLength} onChange={e=>{setMaskLength(e.target.value);setMask(null);}}/></label><button className="primary" onClick={runMask}>Generate causal mask <Grid3X3 size={15}/></button>{mask&&<><div className="matrix-section"><h3>Visibility matrix</h3><p className="muted">1 = visible · 0 = blocked future position</p><div className="heatmap-grid" style={{gridTemplateColumns:"repeat("+mask.sequence_length+", minmax(34px,1fr))"}}>{mask.mask.flatMap((row,i)=>row.map((v,j)=><div key={i+"-"+j} className={v?"heat-cell visible":"heat-cell blocked"} title={"Query "+(i+1)+", key "+(j+1)}>{v}</div>))}</div><div className="heat-legend"><span><i className="legend-visible"/> Visible</span><span><i className="legend-blocked"/> Future token blocked</span></div></div><p className="disclaimer">At position i, causal attention permits keys at positions 0 through i. This prevents the decoder from using future tokens during next-token prediction.</p></>}</div></section>}
 
@@ -215,7 +242,7 @@ function Home({progressPercent,geminiReady,navigate,completed}) {
 function HomeCard({icon:Icon,title,desc,onClick}){return <button className="home-card" onClick={onClick}><span className="home-icon"><Icon size={20}/></span><h3>{title}</h3><p>{desc}</p><span className="card-link">Open module ↗</span></button>}
 function PageHeading({eyebrow,title,desc}){return <div className="page-heading"><div><span className="eyebrow">{eyebrow}</span><h1>{title}</h1><p>{desc}</p></div></div>}
 function TokenOutput({data}){return <div className="result-section"><div className="result-head"><h3>Token output</h3><span className="pill">{data.token_count} tokens</span></div><div className="token-row">{data.tokens.map((t,i)=><span className="token-chip" key={i}><small>{data.token_ids[i]}</small>{t}</span>)}</div><h3>Vocabulary map</h3><pre>{JSON.stringify(data.vocabulary,null,2)}</pre><p className="disclaimer">{data.note}</p></div>}
-function Matrix({title,tokens,values}){return <div className="matrix-section"><h3>{title}</h3><div className="table-scroll"><table><thead><tr><th>Q / K</th>{tokens.map((t,i)=><th key={i}>{t}</th>)}</tr></thead><tbody>{values.map((row,i)=><tr key={i}><th>{tokens[i]}</th>{row.map((v,j)=><td key={j} style={{background:"rgba(48,174,231,"+Math.max(.06,Math.min(.8,Math.abs(v)))+")"}}>{Number(v).toFixed(3)}</td>)}</tr>)}</tbody></table></div></div>}
+function Matrix({title,tokens,values}){return <div className="matrix-section"><h3>{title}</h3><div className="table-scroll"><table><thead><tr><th>Row / Col</th>{tokens.map((t,i)=><th key={i}>{t}</th>)}</tr></thead><tbody>{values.map((row,i)=><tr key={i}><th>{tokens[i]??i}</th>{row.map((v,j)=><td key={j} style={{background:"rgba(48,174,231,"+Math.max(.06,Math.min(.8,Math.abs(v)))+")"}}>{v<=-1e8?"−∞":Number(v).toFixed(3)}</td>)}</tr>)}</tbody></table></div></div>}
 function Architecture({title,kind,desc,flow}){return <article className="architecture-card"><span className="pill">{kind}</span><h2>{title}</h2><p>{desc}</p><div className="flow-text">{flow}</div></article>}
 function ComingSoon({title,reason}){return <section><PageHeading eyebrow="ROADMAP MODULE" title={title} desc="This module is not yet implemented."/><div className="panel coming-panel"><span className="pill warning">NOT IMPLEMENTED</span><h2>Coming in a later phase</h2><p>{reason}</p><p className="disclaimer">No placeholder controls are shown as functional.</p></div></section>}
 
