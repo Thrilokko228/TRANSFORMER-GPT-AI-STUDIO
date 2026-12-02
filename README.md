@@ -11,7 +11,7 @@ An interactive AI/ML learning workspace built with React, Vite, FastAPI and NumP
 - Reproducible numerical scaled dot-product attention: Q, K, V, scores, softmax weights and output.
 - Optional causal mask in the attention calculation.
 - NumPy Mathematics Lab: softmax, dot product, cosine similarity, transpose and matrix multiplication.
-- Interactive Deep Learning Lab: a deterministic 2-4-1 sigmoid MLP trained on XOR with NumPy backpropagation, configurable epochs and learning rate, loss curve, activations and predictions.
+- Interactive Embeddings Lab: build corpus-based word vectors using co-occurrence counts, PPMI and truncated SVD; inspect vectors and cosine-similarity neighbors.\n- Interactive Deep Learning Lab: a deterministic 2-4-1 sigmoid MLP trained on XOR with NumPy backpropagation, configurable epochs and learning rate, loss curve, activations and predictions.
 - Interactive Machine Learning Lab: one-feature linear regression fitted with NumPy least squares, prediction table, residuals, MAE, MSE, R² and fitted-line plot.
 - Causal mask generator and sinusoidal positional-encoding API.
 - GPT / BERT / encoder-decoder architecture comparison.
