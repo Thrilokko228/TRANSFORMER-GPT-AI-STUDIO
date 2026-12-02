@@ -19,7 +19,7 @@ class TinyRNNTests(unittest.TestCase):
 
     def test_rejects_invalid_sequence_shapes_and_values(self):
         with self.assertRaises(ValueError):
-            train_tiny_rnn([[[0], [1]], [[1], [0]], [[0], [0]], [[1], [1]]], [0, 1, 0, 1])
+            train_tiny_rnn([[[0]], [[1]], [[0]], [[1]]], [0, 1, 0, 1])
         bad = [[[(i >> step) & 1] for step in range(4)] for i in range(4)]
         bad[0][0][0] = 2
         with self.assertRaises(ValueError):
