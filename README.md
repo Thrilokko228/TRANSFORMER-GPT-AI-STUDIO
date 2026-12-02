@@ -7,7 +7,7 @@ An interactive AI and machine-learning learning workspace built with React, Vite
 - **AI Foundations:** six lessons covering AI vs ML vs DL, learning paradigms, ML workflow, evaluation and responsible AI.
 - **Artificial Intelligence:** six lessons covering search, knowledge representation, reasoning, planning, perception and limitations.
 - **Python Lab:** six curated beginner examples with explanations and expected output. It does not execute arbitrary submitted code.
-- **Mathematics Lab:** softmax, dot product, cosine similarity, transpose and matrix multiplication.
+- **Mathematics Lab:** six foundations topics covering tensors, matrices, dot products, cosine similarity, softmax, gradients and gradient descent, alongside live NumPy calculations.
 - **Machine Learning:** least-squares linear regression, two-feature logistic classification with a decision-boundary plot, and k-means clustering with scatter plots, centroids and inertia.
 - **Deep Learning:** a NumPy 2-4-1 sigmoid MLP trained on XOR and a tiny CNN trained on synthetic 4×4 horizontal-vs-vertical image patterns, plus a vanilla RNN trained with backpropagation through time, and a trainable compact autoencoder, plus conceptual ANN, LSTM, GRU, GAN and diffusion architecture explorers.
 - **Transformer Lab:** a 14-stage processing pipeline, regex tokenizer, corpus-trained byte-level BPE tokenizer with merge trace and UTF-8 round-trip check, scaled dot-product attention, causal mask and sinusoidal positional encoding.
@@ -17,7 +17,7 @@ An interactive AI and machine-learning learning workspace built with React, Vite
 - **RAG Lab:** compare local TF-IDF retrieval with Gemini semantic embeddings, cosine ranking and Gemini-generated answers grounded in retrieved source passages; evaluate labelled retrieval with Precision@k, Recall@k, MRR and Hit Rate.
 - **Persistent Vector Store:** authenticated, per-user SQLite storage for externally generated embeddings, exact cosine search, metadata and deletion; designed for small educational collections.
 - **AI Agents Lab:** a deterministic safe workflow plus optional Gemini function calling. Gemini can select only the calculator, text inspector and local document retriever; the UI shows its Plan/Act/Observe/Verify trace.
-- **Assessments:** 18 questions across AI, ML, DL, Transformers, embeddings, generation, RAG and agents.
+- **Assessments:** 28 questions across AI, ML, DL, Transformers, embeddings, generation, RAG and agents.
 - **AI Tutor:** optional Gemini-powered tutoring using a server-side API key.
 - **Accounts and Learning Progress:** optional username/password accounts, PBKDF2 password hashing, signed expiring bearer sessions, and per-user SQLite progress. Existing anonymous progress is retained as guest progress.
 
