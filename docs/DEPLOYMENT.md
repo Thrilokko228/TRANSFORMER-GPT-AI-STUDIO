@@ -2,17 +2,18 @@
 
 ## Current status
 
-The repository has a verified local development workflow and GitHub Actions checks for backend numerical tests and the frontend production build. No public production deployment is configured or claimed by this guide.
+The repository has a verified local development workflow and GitHub Actions checks for backend tests and the frontend production build. No public production deployment is configured or claimed by this guide.
 
 ## Local development
 
 1. Install Python 3.11+ and Node.js 20+.
 2. Create and activate a virtual environment at the repository root.
 3. Install backend dependencies with `python -m pip install -r requirements.txt`.
-4. Copy `.env.example` to `.env`; add `GEMINI_API_KEY` only if enabling the tutor.
-5. Start FastAPI: `python -m uvicorn backend.main:app --host 0.0.0.0 --port 8000 --reload`.
-6. In another terminal, run `cd frontend`, `npm install`, then `npm run dev`.
-7. Open the Vite URL, normally `http://localhost:5173`.
+4. Copy `.env.example` to `.env`; add a Gemini key only if enabling Gemini features.
+5. Generate a unique `AUTH_SECRET` of at least 32 random characters. Keep it private.
+6. Start FastAPI: `python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000`.
+7. In another terminal, run `cd frontend`, `npm install`, then `npm run dev`.
+8. Open the Vite URL, normally `http://localhost:5173`.
 
 ## GitHub Codespaces
 
@@ -24,40 +25,36 @@ The repository has a verified local development workflow and GitHub Actions chec
 
 ## Production topology
 
-Recommended topology:
-
 ```text
 HTTPS reverse proxy / web host
   ├── /             → built React static assets (frontend/dist)
   └── /api/*        → FastAPI service (backend.main:app)
-                           ├── persistent storage for SQLite
+                           ├── persistent storage for SQLite or managed DB
                            └── server-side environment secrets
 ```
 
 The frontend currently uses relative `/api` URLs. Configure a same-origin reverse proxy, or introduce an explicit trusted API base URL before deploying the frontend and backend on different origins.
 
-## Required production hardening
+## Security status and limitations
 
-Do not expose the current demo API publicly without completing these items:
+The application includes PBKDF2 password hashing, signed expiring bearer tokens, and per-user progress records. These controls do not make the application production-hardened.
 
-- Add authentication and authorization to progress, tutor and agent endpoints.
-- Restrict CORS to the exact frontend origin.
-- Enforce request-size limits, rate limits and per-user quotas.
-- Use HTTPS and secure secret storage.
-- Store SQLite on persistent storage and schedule backups, or migrate to a managed database for multi-user use.
-- Add structured logs, error monitoring and health checks.
-- Review provider usage, costs and quotas for Gemini.
-- Add abuse protection for tutor and generation endpoints.
-- Keep Python arbitrary-code execution disabled unless a separate hardened sandbox is built.
-- Verify that the host supports persistent writable storage for `learning_progress.sqlite3`.
+- Learning and numerical-demo endpoints are intentionally public. Account identity currently scopes progress; it does not provide authorization for private documents or user-owned model resources.
+- Gemini tutor and semantic RAG endpoints can incur provider charges. Configure provider quotas and enforce upstream per-user quotas before public exposure.
+- Use HTTPS, secure secret storage, managed persistent database storage and tested backups.
+- Configure exact CORS origins. Do not trust arbitrary forwarded-IP headers; configure trusted proxy handling at the deployment layer.
+- Add distributed rate limits at the reverse proxy or API gateway. A process-local limiter is not sufficient across workers or instances.
+- Add monitoring, structured logs, alerting, abuse review and incident procedures.
+- Keep arbitrary Python execution disabled unless a separate hardened sandbox is built.
+- Run dependency and vulnerability scanning and keep dependencies patched.
 
 ## Deployment smoke checks
 
-After a deployment, verify:
-
 1. `GET /api/health` returns an OK status.
-2. `GET /api/system/status` reports the backend status.
-3. The frontend loads and can call a small API endpoint such as `POST /api/math`.
-4. Linear regression, k-means, XOR training, embeddings, generation, RAG and agent requests return validated responses.
-5. Lesson completion survives a backend restart when persistent storage is configured.
-6. The tutor reports unavailable when no Gemini key is configured, without leaking secret values.
+2. `GET /api/system/status` reports backend status without exposing secrets.
+3. The frontend loads and can call `POST /api/math`.
+4. Registration, login, session expiry and per-user progress isolation work.
+5. Numerical labs, Tiny GPT, BPE, local RAG and safe-agent requests return validated responses.
+6. Gemini tutor and semantic RAG report unavailable when no key is configured.
+7. Lesson completion survives a backend restart when persistent storage is configured.
+8. Rate limits are enforced at the edge and monitoring receives application errors.
