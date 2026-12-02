@@ -55,6 +55,7 @@ The application includes PBKDF2 password hashing, signed expiring bearer tokens,
 3. The frontend loads and can call `POST /api/math`.
 4. Registration, login, session expiry and per-user progress isolation work.
 5. Numerical labs, Tiny GPT, BPE, local RAG and safe-agent requests return validated responses.
-6. Gemini tutor and semantic RAG report unavailable when no key is configured.
-7. Lesson completion survives a backend restart when persistent storage is configured.
-8. Rate limits are enforced at the edge and monitoring receives application errors.
+6. Authenticated vector-store upsert, search, delete and cross-user isolation work correctly.
+7. Gemini tutor and semantic RAG report unavailable when no key is configured.
+8. Lesson completion and vector documents survive a backend restart when persistent storage is configured.
+9. Rate limits are enforced at the edge and monitoring receives application errors.
