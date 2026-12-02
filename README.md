@@ -4,7 +4,7 @@ An interactive AI/ML learning workspace built with React, Vite, FastAPI and NumP
 
 ## Implemented now
 
-- Responsive learning dashboard and navigation.
+- Responsive learning dashboard and navigation.\n- Six-lesson AI Foundations course covering AI/ML/DL, learning paradigms, workflow, evaluation and responsible AI, with saved lesson completion.
 - Connected 14-stage Transformer learning pipeline with selectable stages.
 - Educational regex tokenizer with token IDs and vocabulary (not GPT BPE).
 - Reproducible numerical scaled dot-product attention: Q, K, V, scores, softmax weights and output.
