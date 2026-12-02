@@ -1,0 +1,44 @@
+# Learning Roadmap and Capability Boundaries
+
+## Implemented modules
+
+- AI Foundations and core Artificial Intelligence concepts courses.
+- Python fundamentals examples with expected outputs (no arbitrary execution).
+- Mathematics operations.
+- Supervised linear regression and unsupervised k-means.
+- Deep-learning XOR MLP training with backpropagation.
+- Conceptual ANN, CNN, RNN, LSTM, GRU, autoencoder, GAN and diffusion architecture explorer.
+- Transformer processing pipeline, attention demonstration, causal masking and sinusoidal positions.
+- Encoder-only, decoder-only and encoder-decoder architecture visualizer.
+- PPMI + SVD embeddings from a supplied corpus.
+- Word-level bigram generation with temperature, top-k and top-p.
+- TF-IDF RAG retrieval and context assembly.
+- Deterministic safe agent tool-calling simulator.
+- 18-question assessment bank and SQLite lesson progress.
+- Optional Gemini tutor.
+
+## Explicitly not implemented yet
+
+These are future capabilities, not hidden or implied features:
+
+1. A pretrained GPT/LLM model with real learned weights and full text generation.
+2. GPT-compatible BPE tokenizer and pretrained token embeddings.
+3. Training or fine-tuning larger transformer models.
+4. Pretrained Word2Vec, GloVe, FastText and sentence-transformer comparison.
+5. Vector database integrations such as FAISS, Chroma or Pinecone.
+6. LLM-generated RAG answers with source-grounded citations and evaluation.
+7. A true autonomous LLM agent with controlled external tools, planning, memory and human approval.
+8. Isolated Python execution with process, memory, time, filesystem and network restrictions.
+9. Numerical training labs for CNN, RNN, LSTM, GRU, autoencoders, GANs and diffusion.
+10. Multi-user authentication, per-user progress, production database, deployment automation and monitoring.
+
+## Quality gates
+
+A feature is considered complete only when:
+
+- It has a real implementation rather than a placeholder.
+- Input validation and failure handling are included.
+- Relevant backend tests are added.
+- The frontend production build passes.
+- Its educational limitations are stated accurately.
+- The pull request is merged into `main` only after checks pass.
