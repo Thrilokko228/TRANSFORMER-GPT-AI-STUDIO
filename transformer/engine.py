@@ -138,3 +138,31 @@ def math_calculation(operation: str, values: list, second: list | None = None) -
         "input_shape": list(a.shape),
         "result": result,
     }
+
+
+
+def fit_linear_regression(x_values: list, y_values: list) -> dict:
+    """Fit y = slope*x + intercept with least squares; educational, one feature."""
+    x = np.asarray(x_values, dtype=float)
+    y = np.asarray(y_values, dtype=float)
+    if x.ndim != 1 or y.ndim != 1 or x.size != y.size or x.size < 2 or x.size > 100:
+        raise ValueError("Provide matching one-dimensional x and y arrays with 2-100 points.")
+    if not np.all(np.isfinite(x)) or not np.all(np.isfinite(y)):
+        raise ValueError("All training values must be finite numbers.")
+    if np.ptp(x) == 0:
+        raise ValueError("The x values must contain at least two different values.")
+    design = np.column_stack((x, np.ones_like(x)))
+    slope, intercept = np.linalg.lstsq(design, y, rcond=None)[0]
+    predicted = slope * x + intercept
+    residual = y - predicted
+    mse = float(np.mean(residual ** 2))
+    mae = float(np.mean(np.abs(residual)))
+    total = float(np.sum((y - np.mean(y)) ** 2))
+    r2 = 1.0 - float(np.sum(residual ** 2)) / total if total else (1.0 if mse == 0 else 0.0)
+    return {
+        "slope": round(float(slope), 8), "intercept": round(float(intercept), 8),
+        "predictions": np.round(predicted, 8).tolist(),
+        "metrics": {"mae": round(mae, 8), "mse": round(mse, 8), "r2": round(r2, 8)},
+        "formula": "y_hat = slope * x + intercept",
+        "explanation": "The least-squares solution chooses the line that minimizes the sum of squared residuals. This is a one-feature linear regression demonstration, not a trained neural network."
+    }

@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 
 from transformer.engine import (
     tokenize_text, build_attention_demo, math_calculation,
-    causal_mask, sinusoidal_positions,
+    causal_mask, sinusoidal_positions, fit_linear_regression,
 )
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -62,6 +62,11 @@ class MaskRequest(BaseModel):
 class PositionRequest(BaseModel):
     sequence_length: int = Field(ge=1, le=64)
     dimension: int = Field(ge=2, le=128)
+
+
+class RegressionRequest(BaseModel):
+    x: list[float] = Field(min_length=2, max_length=100)
+    y: list[float] = Field(min_length=2, max_length=100)
 
 
 class ChatRequest(BaseModel):
@@ -133,6 +138,14 @@ def get_positional_encoding(request: PositionRequest):
         "encoding": sinusoidal_positions(request.sequence_length, request.dimension),
         "note": "Original Transformer-style sinusoidal demonstration. Modern architectures may use learned positions or RoPE.",
     }
+
+
+@app.post("/api/ml/linear-regression")
+def linear_regression(request: RegressionRequest):
+    try:
+        return fit_linear_regression(request.x, request.y)
+    except (ValueError, TypeError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @app.get("/api/quiz")

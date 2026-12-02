@@ -3,7 +3,7 @@ import numpy as np
 
 from transformer.engine import (
     tokenize_text, stable_softmax, causal_mask,
-    sinusoidal_positions, build_attention_demo, math_calculation,
+    sinusoidal_positions, build_attention_demo, math_calculation, fit_linear_regression,
 )
 
 
@@ -31,6 +31,17 @@ class TransformerEngineTests(unittest.TestCase):
         np.testing.assert_allclose(weights.sum(axis=1), np.ones(3), atol=1e-4)
         self.assertEqual(weights[0, 1], 0.0)
         self.assertEqual(weights[0, 2], 0.0)
+
+    def test_linear_regression_recovers_line(self):
+        result = fit_linear_regression([1, 2, 3, 4], [3, 5, 7, 9])
+        self.assertAlmostEqual(result["slope"], 2.0)
+        self.assertAlmostEqual(result["intercept"], 1.0)
+        self.assertAlmostEqual(result["metrics"]["mse"], 0.0)
+        self.assertAlmostEqual(result["metrics"]["r2"], 1.0)
+
+    def test_linear_regression_rejects_constant_x(self):
+        with self.assertRaises(ValueError):
+            fit_linear_regression([2, 2, 2], [1, 2, 3])
 
     def test_cosine_similarity(self):
         result = math_calculation("cosine", [1, 0], [1, 0])

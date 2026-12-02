@@ -72,6 +72,9 @@ function App() {
   const [mathValues, setMathValues] = useState("[2, 1, 0.1]");
   const [mathSecond, setMathSecond] = useState("[1, 2, 3]");
   const [mathResult, setMathResult] = useState(null);
+  const [regressionX, setRegressionX] = useState("[1, 2, 3, 4, 5]");
+  const [regressionY, setRegressionY] = useState("[2, 4, 5, 4, 5]");
+  const [regressionResult, setRegressionResult] = useState(null);
   const [messages, setMessages] = useState([]);
   const [message, setMessage] = useState("");
   const [level, setLevel] = useState("beginner");
@@ -108,6 +111,15 @@ function App() {
       const second = ["dot", "cosine", "matmul"].includes(mathOperation) ? JSON.parse(mathSecond) : null;
       const d = await api("/api/math", { method: "POST", body: JSON.stringify({ operation: mathOperation, values, second }) });
       setMathResult(d);
+    } catch (e) { setError(e.message || "Enter valid JSON arrays."); }
+  }
+  async function runRegression() {
+    try {
+      setError(""); setRegressionResult(null);
+      const x = JSON.parse(regressionX), y = JSON.parse(regressionY);
+      if (!Array.isArray(x) || !Array.isArray(y)) throw new Error("Enter x and y as JSON number arrays.");
+      const result = await api("/api/ml/linear-regression", { method: "POST", body: JSON.stringify({ x, y }) });
+      setRegressionResult({ ...result, x, y });
     } catch (e) { setError(e.message || "Enter valid JSON arrays."); }
   }
   async function runMask() {
@@ -159,7 +171,7 @@ function App() {
       <aside className="sidebar">
         <div className="brand"><div className="brand-mark"><BrainCircuit size={23}/></div><div><b>TRANSFORMER</b><span>GPT AI STUDIO</span></div></div>
         <div className="side-label">LEARNING WORKSPACE</div>
-        <nav>{nav.map(([name, Icon]) => <button key={name} className={page === name ? "nav-link active" : "nav-link"} onClick={() => navigate(name)}><Icon size={16}/><span>{name}</span>{["Python Lab","Artificial Intelligence","Machine Learning","Deep Learning","Generative AI","Embeddings Lab","RAG Lab","AI Agents Lab"].includes(name) && <i className="soon-dot"/>}</button>)}</nav>
+        <nav>{nav.map(([name, Icon]) => <button key={name} className={page === name ? "nav-link active" : "nav-link"} onClick={() => navigate(name)}><Icon size={16}/><span>{name}</span>{["Python Lab","Artificial Intelligence","Deep Learning","Generative AI","Embeddings Lab","RAG Lab","AI Agents Lab"].includes(name) && <i className="soon-dot"/>}</button>)}</nav>
         <div className="side-bottom"><span className={health === "Online" ? "status-dot" : "status-dot off"}/><span>Backend {health}</span><p>Learn it. Calculate it. Understand it.</p></div>
       </aside>
       <main className="main-area">
@@ -217,6 +229,7 @@ function App() {
 
           {page === "Positional Encoding Lab" && <section><PageHeading eyebrow="SINUSOIDAL POSITION SIGNALS" title="Positional Encoding Lab" desc="Calculate the original Transformer sinusoidal positional encoding and compare values across positions and dimensions."/><div className="panel lab-panel"><div className="field-grid"><label>Sequence length <input type="number" min="1" max="64" value={positionLength} onChange={e=>{setPositionLength(e.target.value);setPositionResult(null);}}/></label><label>Embedding dimension <input type="number" min="2" max="128" step="2" value={positionDimension} onChange={e=>{setPositionDimension(e.target.value);setPositionResult(null);}}/></label></div><button className="primary" onClick={runPositions}>Calculate positional encoding <Waves size={15}/></button>{positionResult&&<><div className="matrix-section"><h3>Position × dimension values</h3><div className="table-scroll"><table><thead><tr><th>Position</th>{Array.from({length:positionResult.dimension},(_,i)=><th key={i}>d{i}</th>)}</tr></thead><tbody>{positionResult.encoding.map((row,i)=><tr key={i}><th>{i}</th>{row.map((v,j)=><td key={j} style={{background:"rgba(124,92,230,"+(0.08+Math.abs(v)*0.35)+")"}}>{Number(v).toFixed(3)}</td>)}</tr>)}</tbody></table></div></div><p className="disclaimer">{positionResult.note} Even dimensions use sine; odd dimensions use cosine. These values encode position, not semantic meaning.</p></>}</div></section>}
 
+          {page === "Machine Learning" && <section><PageHeading eyebrow="REAL NUMPY MODEL FITTING" title="Machine Learning Lab" desc="Fit a simple linear regression model to your own data. Inspect the learned line, predictions and evaluation metrics."/><div className="panel lab-panel"><div className="field-grid"><label>Feature values (x) · JSON array<textarea rows={3} value={regressionX} onChange={e=>{setRegressionX(e.target.value);setRegressionResult(null);}}/></label><label>Target values (y) · JSON array<textarea rows={3} value={regressionY} onChange={e=>{setRegressionY(e.target.value);setRegressionResult(null);}}/></label></div><div className="actions"><button className="primary" onClick={runRegression}>Train linear regression</button><button className="secondary" onClick={()=>{setRegressionX("[1, 2, 3, 4, 5]");setRegressionY("[2, 4, 5, 4, 5]");setRegressionResult(null);}}>Reset sample data</button></div>{regressionResult&&<RegressionResult data={regressionResult}/>}<p className="disclaimer">This is genuine least-squares fitting with NumPy for one input feature. It is a classical ML model, not a neural network or GPT.</p></div></section>}
           {page === "GPT Architecture" && <section><PageHeading eyebrow="COMPARE THE THREE MAIN FAMILIES" title="GPT & Transformer Architectures" desc="Understand how information flows through encoder-only, decoder-only and encoder-decoder models."/><div className="architecture-grid"><Architecture title="BERT" kind="Encoder-only" desc="Uses bidirectional self-attention to build contextual representations. Commonly used for language understanding tasks." flow="Input → Embeddings → Bidirectional Encoder → Contextual representations"/><Architecture title="GPT" kind="Decoder-only" desc="Uses causal self-attention. It predicts the next token autoregressively and is widely used for text generation." flow="Input → Embeddings → Masked Decoder Blocks → Vocabulary logits → Next token"/><Architecture title="Original Transformer / T5" kind="Encoder-decoder" desc="The encoder processes source information. The decoder uses causal self-attention and cross-attention to generate an output sequence." flow="Source → Encoder → Encoder states → Decoder + Cross-attention → Output"/></div></section>}
           {page === "Architecture Visualizer" && <ArchitectureExplorer/>}
 
@@ -229,7 +242,7 @@ function App() {
           {page === "Settings" && <section><PageHeading eyebrow="APPLICATION STATUS" title="Settings" desc="Check backend connectivity and configure the tutor securely."/><div className="panel settings-panel"><div className="setting-row"><span>Backend status</span><b>{health}</b></div><div className="setting-row"><span>Gemini API</span><b>{geminiReady?"Configured":"Not configured"}</b></div><div className="setting-row"><span>Configured model</span><b>{model||"Unavailable"}</b></div><div className="setting-row"><span>Progress storage</span><b>SQLite on backend</b></div><p className="disclaimer"><LockKeyhole size={14}/> Add GEMINI_API_KEY only to the private backend .env file. Never place it in frontend source code or commit it to GitHub.</p></div></section>}
 
           {page==="Python Lab"&&<ComingSoon title="Python Lab" reason="A secure isolated execution sandbox is not configured in this repository. Running arbitrary Python inside the FastAPI process would be unsafe, so this module is intentionally not presented as working."/>}
-          {["AI Foundations","Artificial Intelligence","Machine Learning","Deep Learning","Generative AI","Embeddings Lab","RAG Lab","AI Agents Lab"].includes(page)&&<ComingSoon title={page} reason="This module is planned in the learning roadmap but its interactive lessons and experiments have not yet been implemented. It is intentionally marked incomplete rather than showing fake functionality."/>}
+          {["AI Foundations","Artificial Intelligence","Deep Learning","Generative AI","Embeddings Lab","RAG Lab","AI Agents Lab"].includes(page)&&<ComingSoon title={page} reason="This module is planned in the learning roadmap but its interactive lessons and experiments have not yet been implemented. It is intentionally marked incomplete rather than showing fake functionality."/>}
           <footer>TRANSFORMER GPT AI STUDIO <span>Educational calculations • Not a pretrained GPT model</span></footer>
         </div>
       </main>
@@ -293,6 +306,14 @@ function ArchitectureExplorer(){
       <aside className="architecture-detail panel"><span className="eyebrow">LAYER {selected+1} / {model.layers.length}</span><h2>{current[0]}</h2><p>{current[1]}</p><div className="architecture-detail-note"><b>What happens here?</b><p>{current[2]}</p></div><div className="architecture-detail-controls"><button className="secondary" disabled={selected===0} onClick={()=>setSelected(s=>s-1)}>Previous</button><button className="primary" disabled={selected===model.layers.length-1} onClick={()=>setSelected(s=>s+1)}>Next layer <ChevronRight size={14}/></button></div><p className="disclaimer">Conceptual architecture diagram. It explains the data flow; it does not run pretrained BERT, GPT or T5 weights.</p></aside>
     </div>
   </section>;
+}
+
+function RegressionResult({data}) {
+  const xs=data.x, ys=data.y, minX=Math.min(...xs), maxX=Math.max(...xs), minY=Math.min(...ys,...data.predictions), maxY=Math.max(...ys,...data.predictions);
+  const px=x=>30+(x-minX)/(maxX-minX||1)*440;
+  const py=y=>220-(y-minY)/(maxY-minY||1)*190;
+  const line=[{x:minX,y:data.slope*minX+data.intercept},{x:maxX,y:data.slope*maxX+data.intercept}];
+  return <div className="result-card"><span className="eyebrow">FITTED MODEL</span><h3>ŷ = {data.slope.toFixed(4)}x {data.intercept<0?"−":"+"} {Math.abs(data.intercept).toFixed(4)}</h3><div className="attention-focus-grid"><div className="attention-focus-card"><small>MAE</small><h3>{data.metrics.mae.toFixed(4)}</h3><p>Mean absolute error</p></div><div className="attention-focus-card"><small>MSE</small><h3>{data.metrics.mse.toFixed(4)}</h3><p>Mean squared error</p></div><div className="attention-focus-card"><small>R²</small><h3>{data.metrics.r2.toFixed(4)}</h3><p>Coefficient of determination</p></div></div><div className="matrix-section"><h3>Data and fitted line</h3><svg viewBox="0 0 500 250" role="img" aria-label="Scatter plot of data points and fitted linear regression line" style={{width:"100%",maxWidth:650,display:"block"}}><line x1="30" y1="220" x2="470" y2="220" stroke="currentColor" opacity=".4"/><line x1="30" y1="20" x2="30" y2="220" stroke="currentColor" opacity=".4"/><line x1={px(line[0].x)} y1={py(line[0].y)} x2={px(line[1].x)} y2={py(line[1].y)} stroke="#7c5ce6" strokeWidth="3"/>{xs.map((x,i)=><circle key={i} cx={px(x)} cy={py(ys[i])} r="6" fill="#28a9dc" stroke="white" strokeWidth="1.5"/> )}</svg><p className="muted">Blue dots: observed data · Violet line: least-squares prediction</p></div><div className="table-scroll"><table><thead><tr><th>x</th><th>Actual y</th><th>Predicted ŷ</th><th>Residual</th></tr></thead><tbody>{xs.map((x,i)=><tr key={i}><td>{x}</td><td>{ys[i]}</td><td>{data.predictions[i].toFixed(4)}</td><td>{(ys[i]-data.predictions[i]).toFixed(4)}</td></tr>)}</tbody></table></div><p className="muted">{data.explanation}</p></div>;
 }
 
 function Home({progressPercent,geminiReady,navigate,completed}) {
